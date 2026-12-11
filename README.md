@@ -145,6 +145,8 @@ the commit of the image it runs and the version of Claude Code.
 | Variable                  | Default          | Description                                                        |
 | ------------------------- | ---------------- | ------------------------------------------------------------------ |
 | `CLAUDE_CODE_OAUTH_TOKEN` | none             | Token of your Claude subscription, created with `claude setup-token`. Required unless `ANTHROPIC_API_KEY` is set. |
+| `CLAUDE_CODE_OAUTH_TOKENS` | none            | Several subscription tokens, separated by commas, spaces or newlines. When one hits its usage limit (the 5-hour window), the run continues with the next. Can be combined with `CLAUDE_CODE_OAUTH_TOKEN`. |
+| `AGENT_TOKEN_COOLDOWN`    | `18000`          | Seconds a token that hit its limit is set aside before it is tried first again. |
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |
 | `AGENT_MODEL`             | `sonnet`         | Model used for the runs: an exact model ID, or a Claude Code alias (`haiku`, `sonnet`, `opus`) that follows the newest model of that family. |
 | `AGENT_EFFORT`            | `medium`         | Effort level of the runs: `low`, `medium`, `high`, `xhigh` or `max`.        |
@@ -162,6 +164,17 @@ Variables can also live in `/agent/config/environment`, one `NAME=value` per
 line: the file is read at every run and by `agent-exec`, so API keys for the
 agent's scripts can stay in the read-only configuration instead of the app
 definition.
+
+### Several Claude tokens
+
+Give `CLAUDE_CODE_OAUTH_TOKENS` a list of tokens, each created with
+`claude setup-token`. A run starts with the first token not known to be
+exhausted; if Claude answers with a usage limit, the token is put aside for
+`AGENT_TOKEN_COOLDOWN` seconds (in `state/token-limits`, by fingerprint, never
+the token itself) and the run starts over with the next one. `agent.log` says
+which token hit its limit. If every token is exhausted, the run ends with the
+last error. The restarted run begins again from its prompt: the work the first
+token had already done stays on disk.
 
 ### MCP servers
 

@@ -88,6 +88,47 @@ if [ -s "$CONFIG/mcp.json" ]; then
     arguments+=(--mcp-config "$CONFIG/mcp.json" --strict-mcp-config)
 fi
 
+# Subscription tokens: CLAUDE_CODE_OAUTH_TOKENS (comma, space or newline
+# separated) and/or CLAUDE_CODE_OAUTH_TOKEN. A token that hits its usage limit is
+# put aside for AGENT_TOKEN_COOLDOWN seconds and the run continues with the next.
+tokens=()
+for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' ') ${CLAUDE_CODE_OAUTH_TOKEN:-}; do
+    [[ " ${tokens[*]:-} " == *" $token "* ]] || tokens+=("$token")
+done
+
+LIMITS="$DATA/state/token-limits"   # "<token fingerprint> <epoch of the limit>"
+touch "$LIMITS"
+fingerprint() { printf '%s' "$1" | sha256sum | cut -c1-12; }
+limited_at() { awk -v f="$(fingerprint "$1")" '$1 == f { t = $2 } END { print t + 0 }' "$LIMITS"; }
+mark_limited() {
+    { grep -v "^$(fingerprint "$1") " "$LIMITS"; echo "$(fingerprint "$1") $(date +%s)"; } > "$LIMITS.tmp"
+    mv "$LIMITS.tmp" "$LIMITS"
+}
+# True when the attempt ended on a usage or rate limit error.
+hit_limit() {
+    tail -n 5 "$1" | grep -q '"is_error":[[:space:]]*true' \
+        && tail -n 5 "$1" | grep -qiE 'usage limit|limit reached|hit your limit|rate_limit|rate limit|out of (extra )?usage'
+}
+
+# Tokens whose limit is the oldest (or never hit) come first.
+ordered=()
+if [ "${#tokens[@]}" -gt 0 ]; then
+    cooldown="${AGENT_TOKEN_COOLDOWN:-18000}"
+    now=$(date +%s)
+    fresh=()
+    resting=()
+    for token in "${tokens[@]}"; do
+        if [ $((now - $(limited_at "$token"))) -ge "$cooldown" ]; then
+            fresh+=("$token")
+        else
+            resting+=("$token")
+        fi
+    done
+    ordered=("${fresh[@]}" "${resting[@]}")
+else
+    ordered=("")
+fi
+
 cd "$DATA" || exit 1
 started=$(date +%s)
 snapshot scripts "Changes made between runs"
@@ -95,9 +136,27 @@ snapshot inbox "Messages received"
 if [ -n "$ask" ]; then
     log "asked run started, chain $AGENT_ASK_CHAIN: ${ask%%$'\n'*}"
 fi
-log "run started, model ${AGENT_MODEL:-sonnet}, effort ${AGENT_EFFORT:-medium}"
-timeout "${AGENT_TIMEOUT:-2h}" claude "${arguments[@]}" > "$TRANSCRIPT" 2>&1 9>&-
-status=$?
+log "run started, model ${AGENT_MODEL:-sonnet}, effort ${AGENT_EFFORT:-medium}, ${#tokens[@]} token(s)"
+: > "$TRANSCRIPT"
+attempt="$TRANSCRIPT.attempt"
+position=0
+status=1
+for token in "${ordered[@]}"; do
+    position=$((position + 1))
+    if [ -n "$token" ]; then
+        export CLAUDE_CODE_OAUTH_TOKEN="$token"
+    fi
+    timeout "${AGENT_TIMEOUT:-2h}" claude "${arguments[@]}" > "$attempt" 2>&1 9>&-
+    status=$?
+    cat "$attempt" >> "$TRANSCRIPT"
+    if [ -n "$token" ] && hit_limit "$attempt"; then
+        mark_limited "$token"
+        log "token $(fingerprint "$token") (#$position of ${#ordered[@]}) hit its usage limit, $([ "$position" -lt "${#ordered[@]}" ] && echo "trying the next one" || echo "no token left")"
+        continue
+    fi
+    break
+done
+rm -f "$attempt"
 date +%s > "$DATA/state/last-run"
 log "run ended with status $status, transcript $TRANSCRIPT"
 
