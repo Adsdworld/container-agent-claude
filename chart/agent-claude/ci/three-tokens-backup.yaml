@@ -1,0 +1,16 @@
+agent: imporver
+instance: r430-eseo
+claude:
+  tokens:
+    - sk-ant-oat01-test-one
+    - sk-ant-oat01-test-two
+    - sk-ant-oat01-test-three
+config:
+  files:
+    bible.md: |
+      # Rules
+backup:
+  enabled: true
+  remoteUrl: https://github.com/Adsdworld/agents-data.git
+  remoteUser: x-access-token
+  token: ghp_test

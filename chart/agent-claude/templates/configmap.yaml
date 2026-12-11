@@ -1,0 +1,13 @@
+{{- if and .Values.enabled (not .Values.config.existingConfigMap) -}}
+{{- if not (hasKey .Values.config.files "bible.md") -}}
+{{- fail "config.files must hold a bible.md, or set config.existingConfigMap" -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "agent-claude.configName" . }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+data:
+  {{- toYaml .Values.config.files | nindent 2 }}
+{{- end }}

@@ -1,0 +1,118 @@
+{{- if .Values.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agent-claude.name" . }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "agent-claude.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "agent-claude.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- if .Values.backup.enabled }}
+      initContainers:
+        - name: restore
+          image: {{ .Values.backup.image }}
+          env:
+            - name: MODE
+              value: restore
+            - name: BACKUP_BRANCH
+              value: {{ include "agent-claude.backupBranch" . | quote }}
+            - name: BACKUP_REMOTE_URL
+              value: {{ .Values.backup.remoteUrl | quote }}
+            - name: BACKUP_REMOTE_USER
+              value: {{ .Values.backup.remoteUser | quote }}
+            - name: BACKUP_TOKEN_FILE
+              value: /secrets/token
+            - name: SOURCE_FOLDER
+              value: /agent/data
+            - name: RESTORE_OWNER
+              value: "0:0"
+          volumeMounts:
+            - name: data
+              mountPath: /agent/data
+            - name: backup-token
+              mountPath: /secrets
+              readOnly: true
+      {{- end }}
+      containers:
+        - name: agent
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: AGENT_MODEL
+              value: {{ .Values.model | quote }}
+            - name: AGENT_EFFORT
+              value: {{ .Values.effort | quote }}
+            - name: AGENT_INTERVAL
+              value: {{ .Values.interval | quote }}
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- if include "agent-claude.hasSecret" . }}
+          envFrom:
+            - secretRef:
+                name: {{ include "agent-claude.secretName" . }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /agent/config
+              readOnly: true
+            - name: data
+              mountPath: /agent/data
+        {{- if .Values.backup.enabled }}
+        - name: backup
+          image: {{ .Values.backup.image }}
+          env:
+            - name: BACKUP_BRANCH
+              value: {{ include "agent-claude.backupBranch" . | quote }}
+            - name: BACKUP_INTERVAL
+              value: {{ .Values.backup.interval | quote }}
+            - name: BACKUP_REMOTE_URL
+              value: {{ .Values.backup.remoteUrl | quote }}
+            - name: BACKUP_REMOTE_USER
+              value: {{ .Values.backup.remoteUser | quote }}
+            - name: BACKUP_TOKEN_FILE
+              value: /secrets/token
+          volumeMounts:
+            - name: data
+              mountPath: /source
+              readOnly: true
+            - name: backup-token
+              mountPath: /secrets
+              readOnly: true
+        {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "agent-claude.configName" . }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "agent-claude.name" . }}-data
+        {{- if .Values.backup.enabled }}
+        - name: backup-token
+          secret:
+            secretName: {{ include "agent-claude.secretName" . }}
+            items:
+              - key: backup-token
+                path: token
+        {{- end }}
+{{- end }}

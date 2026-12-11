@@ -1,0 +1,49 @@
+# agent-claude
+
+A Helm chart that runs one `container-agent-claude` agent on Kubernetes: it turns a few values into the
+environment variables, the configuration files, the secret, the data volume and the optional backup that the image
+expects. Nothing in it is specific to a machine; every choice comes from the values.
+
+## What it creates
+
+| Object | Content |
+| --- | --- |
+| Deployment | One replica, recreated on change, so two copies never share the data |
+| ConfigMap | `config.files` mounted read-only at `/agent/config`, or the one named in `config.existingConfigMap` |
+| Secret | `CLAUDE_CODE_OAUTH_TOKENS` (the list joined with commas), `ANTHROPIC_API_KEY`, `secretEnv`, the backup token |
+| PersistentVolumeClaim | `/agent/data`, kept when the release is removed |
+| Backup (optional) | An init container restores the branch of the instance into an empty volume, then a sidecar copies it back |
+
+The pod restarts when the configuration or the secret changes. With `config.existingConfigMap`, give a name that
+changes with the content (a hash suffix) to get the same effect.
+
+## Values
+
+| Value | Default | Description |
+| --- | --- | --- |
+| `enabled` | `true` | `false` renders nothing: the agent is removed, its volume stays |
+| `agent`, `instance` | `agent`, `default` | Name of the agent and of the instance; they name every object and the backup branch |
+| `image.repository`, `image.tag`, `image.pullPolicy` | `ghcr.io/adsdworld/container-agent-claude`, `latest`, `Always` | The agent image |
+| `timezone`, `model`, `effort`, `interval` | `UTC`, `sonnet`, `medium`, `86400` | `TZ`, `AGENT_MODEL`, `AGENT_EFFORT`, `AGENT_INTERVAL` |
+| `env` | `{}` | Other plain variables |
+| `claude.tokens` | `[]` | Claude subscription tokens, as many as the instance has |
+| `claude.apiKey` | | An API key instead of tokens |
+| `secretEnv` | `{}` | Other variables that are secrets |
+| `config.files` | `{}` | `bible.md` (required), `mcp.json`, `prompt.md`, `environment` |
+| `config.existingConfigMap` | | A ConfigMap that already holds those files |
+| `storage.className`, `storage.size` | cluster default, `1Gi` | The data volume |
+| `backup.enabled` | `false` | Adds the restore init container and the backup sidecar |
+| `backup.remoteUrl`, `backup.remoteUser`, `backup.token` | | Where to push, the user name sent with the token, the token |
+| `backup.branch` | `<agent>/<instance>` | Branch owned by this instance |
+| `backup.interval`, `backup.image` | `300`, `ghcr.io/adsdworld/container-backup:latest` | Seconds between copies, image |
+| `resources` | `{}` | Requests and limits of the agent |
+
+A release needs `claude.tokens` or `claude.apiKey`, and a `bible.md` in `config.files` or a
+`config.existingConfigMap`; otherwise rendering fails with a message saying which one is missing.
+
+## Try it
+
+```bash
+helm template imporver-nas chart/agent-claude -f chart/agent-claude/ci/one-token.yaml
+helm template imporver-eseo chart/agent-claude -f chart/agent-claude/ci/three-tokens-backup.yaml
+```

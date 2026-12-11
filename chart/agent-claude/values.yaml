@@ -1,0 +1,40 @@
+enabled: true
+
+agent: agent
+instance: default
+
+image:
+  repository: ghcr.io/adsdworld/container-agent-claude
+  tag: latest
+  pullPolicy: Always
+
+timezone: UTC
+model: sonnet
+effort: medium
+interval: 86400
+env: {}
+
+claude:
+  tokens: []
+  apiKey: ""
+
+secretEnv: {}
+
+config:
+  existingConfigMap: ""
+  files: {}
+
+storage:
+  className: ""
+  size: 1Gi
+
+backup:
+  enabled: false
+  image: ghcr.io/adsdworld/container-backup:latest
+  remoteUrl: ""
+  remoteUser: oauth2
+  token: ""
+  branch: ""
+  interval: 300
+
+resources: {}

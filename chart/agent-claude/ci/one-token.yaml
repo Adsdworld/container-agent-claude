@@ -1,0 +1,23 @@
+agent: imporver
+instance: nas
+timezone: Europe/Paris
+model: opus
+effort: high
+interval: 3600
+claude:
+  tokens:
+    - sk-ant-oat01-test-one
+env:
+  PUBLIC_HOST: example.org
+secretEnv:
+  TRUENAS_API_KEY: key-for-nas
+config:
+  files:
+    bible.md: |
+      # Rules
+      Be careful.
+    mcp.json: |
+      {"mcpServers": {}}
+storage:
+  className: shared
+  size: 2Gi
