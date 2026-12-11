@@ -1,0 +1,24 @@
+agent: icloud-contacts
+instance: r430
+claude:
+  tokens: [t1]
+secretEnv:
+  ICLOUD_USERNAME: u
+config:
+  files:
+    bible.md: rules
+    skills__contacts__SKILL.md: skill
+firewall:
+  enabled: true
+  rules: |
+    ipv4 on
+    internet off
+    allow 17.0.0.0/8 tcp 443
+browser:
+  enabled: true
+  allowedOrigins: "https://www.linkedin.com;https://media.licdn.com"
+backup:
+  enabled: true
+  remoteUrl: https://github.com/x/y.git
+  token: tok
+replicas: 0

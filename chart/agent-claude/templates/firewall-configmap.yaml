@@ -1,0 +1,14 @@
+{{- if and .Values.enabled .Values.firewall.enabled -}}
+{{- if not .Values.firewall.rules -}}
+{{- fail "firewall.rules is required when firewall.enabled is true" -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "agent-claude.name" . }}-firewall
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+data:
+  config: |
+    {{- .Values.firewall.rules | nindent 4 }}
+{{- end }}

@@ -38,3 +38,21 @@ backup:
   interval: 300
 
 resources: {}
+
+replicas: 1
+
+firewall:
+  enabled: false
+  image: ghcr.io/adsdworld/container-firewall:latest
+  rules: ""
+
+browser:
+  enabled: false
+  image: ghcr.io/adsdworld/container-browser:latest
+  port: 8931
+  allowedOrigins: ""
+  shmSize: 1Gi
+  storage:
+    className: ""
+    size: 1Gi
+  resources: {}

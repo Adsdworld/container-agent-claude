@@ -6,7 +6,7 @@ metadata:
   labels:
     {{- include "agent-claude.labels" . | nindent 4 }}
 spec:
-  replicas: 1
+  replicas: {{ .Values.replicas }}
   strategy:
     type: Recreate
   selector:
@@ -20,8 +20,53 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
     spec:
-      {{- if .Values.backup.enabled }}
       initContainers:
+        {{- if .Values.firewall.enabled }}
+        - name: firewall
+          image: {{ .Values.firewall.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          restartPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          startupProbe:
+            exec:
+              command: [sh, -c, "curl -fsS http://127.0.0.1/ | grep -qx Ok"]
+            periodSeconds: 1
+            timeoutSeconds: 6
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [sh, -c, "curl -fsS http://127.0.0.1/ | grep -qx Ok"]
+            periodSeconds: 10
+            timeoutSeconds: 6
+            failureThreshold: 1
+          volumeMounts:
+            - name: firewall
+              mountPath: /config
+              readOnly: true
+        {{- end }}
+        - name: config
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              cd /config-source
+              for f in *; do
+                target="/agent-config/$(printf %s "$f" | sed 's|__|/|g')"
+                mkdir -p "$(dirname "$target")"
+                cp -L "$f" "$target"
+              done
+          volumeMounts:
+            - name: config-source
+              mountPath: /config-source
+              readOnly: true
+            - name: config
+              mountPath: /agent-config
+        {{- if .Values.backup.enabled }}
         - name: restore
           image: {{ .Values.backup.image }}
           env:
@@ -101,9 +146,16 @@ spec:
               readOnly: true
         {{- end }}
       volumes:
-        - name: config
+        - name: config-source
           configMap:
             name: {{ include "agent-claude.configName" . }}
+        - name: config
+          emptyDir: {}
+        {{- if .Values.firewall.enabled }}
+        - name: firewall
+          configMap:
+            name: {{ include "agent-claude.name" . }}-firewall
+        {{- end }}
         - name: data
           persistentVolumeClaim:
             claimName: {{ include "agent-claude.name" . }}-data

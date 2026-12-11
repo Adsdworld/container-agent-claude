@@ -1,0 +1,106 @@
+{{- if and .Values.enabled .Values.browser.enabled -}}
+{{- $name := include "agent-claude.browserName" . -}}
+{{- $port := .Values.browser.port | int -}}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteMany
+  {{- if .Values.browser.storage.className }}
+  storageClassName: {{ .Values.browser.storage.className }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.browser.storage.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/name: agent-claude-browser
+    app.kubernetes.io/instance: {{ $name }}
+  ports:
+    - name: mcp
+      port: {{ $port }}
+      targetPort: mcp
+    - name: novnc
+      port: 6080
+      targetPort: novnc
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent-claude-browser
+      app.kubernetes.io/instance: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-claude-browser
+        app.kubernetes.io/instance: {{ $name }}
+    spec:
+      containers:
+        - name: browser
+          image: {{ .Values.browser.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - --host
+            - 0.0.0.0
+            - --port
+            - {{ $port | quote }}
+            - --allowed-hosts
+            - {{ printf "%s:%d,%s.%s.svc:%d,%s.%s.svc.cluster.local:%d" $name $port $name .Release.Namespace $port $name .Release.Namespace $port | quote }}
+            {{- if .Values.browser.allowedOrigins }}
+            - --allowed-origins
+            - {{ .Values.browser.allowedOrigins | quote }}
+            {{- end }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+          ports:
+            - name: mcp
+              containerPort: {{ $port }}
+            - name: novnc
+              containerPort: 6080
+          {{- with .Values.browser.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: browser
+              mountPath: /browser
+            - name: dev-shm
+              mountPath: /dev/shm
+            - name: data
+              mountPath: /agent/data/.playwright-mcp
+              subPath: .playwright-mcp
+      volumes:
+        - name: browser
+          persistentVolumeClaim:
+            claimName: {{ $name }}
+        - name: dev-shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.browser.shmSize }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "agent-claude.name" . }}-data
+{{- end }}

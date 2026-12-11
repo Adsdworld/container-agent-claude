@@ -33,3 +33,7 @@ app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
 {{- define "agent-claude.backupBranch" -}}
 {{- default (printf "%s/%s" .Values.agent .Values.instance) .Values.backup.branch -}}
 {{- end -}}
+
+{{- define "agent-claude.browserName" -}}
+{{- printf "%s-browser" (include "agent-claude.name" .) -}}
+{{- end -}}
