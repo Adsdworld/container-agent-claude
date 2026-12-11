@@ -41,6 +41,10 @@ image is generic: what the agent does is entirely defined by the files you mount
 Mounting `/agent/config` read-only is what guarantees the agent can never
 rewrite its own rules.
 
+`prompt.md` replaces the default start-of-run prompt, which describes the layout
+below and how a run goes. [`examples/prompt.md`](examples/prompt.md) is one to
+copy into `/agent/config/prompt.md`; it leaves the rules to the bible.
+
 The bible is the system prompt; `CLAUDE.md` is only the agent's notes, which
 Claude Code reads as context. When they disagree, the bible wins. A
 `guidelines.md` left by an earlier version of the image is moved into
