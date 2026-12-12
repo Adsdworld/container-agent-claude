@@ -60,12 +60,22 @@ spec:
                 mkdir -p "$(dirname "$target")"
                 cp -L "$f" "$target"
               done
+              [ -e /agent-config/environment ] || : > /agent-config/environment
           volumeMounts:
             - name: config-source
               mountPath: /config-source
               readOnly: true
             - name: config
               mountPath: /agent-config
+        {{- if .Values.browser.enabled }}
+        - name: wait-browser
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - until curl -s -o /dev/null -m 3 http://{{ include "agent-claude.browserName" . }}:{{ .Values.browser.port }}/mcp; do sleep 2; done
+        {{- end }}
         {{- if .Values.backup.enabled }}
         - name: restore
           image: {{ .Values.backup.image }}
