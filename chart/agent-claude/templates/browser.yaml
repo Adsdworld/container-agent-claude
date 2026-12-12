@@ -57,6 +57,29 @@ spec:
         app.kubernetes.io/name: agent-claude-browser
         app.kubernetes.io/instance: {{ $name }}
     spec:
+      initContainers:
+        - name: wait-data
+          image: {{ .Values.browser.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [sh, -c, "until [ -e /data/.ready/.git ]; do sleep 2; done"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+        {{- if .Values.browser.owner }}
+        - name: permissions
+          image: {{ .Values.browser.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsUser: 0
+          command: [chown, -R, {{ .Values.browser.owner | quote }}, /browser, /agent/data/.playwright-mcp]
+          volumeMounts:
+            - name: browser
+              mountPath: /browser
+            - name: data
+              mountPath: /agent/data/.playwright-mcp
+              subPath: .playwright-mcp
+        {{- end }}
       containers:
         - name: browser
           image: {{ .Values.browser.image }}

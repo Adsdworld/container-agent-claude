@@ -67,15 +67,6 @@ spec:
               readOnly: true
             - name: config
               mountPath: /agent-config
-        {{- if .Values.browser.enabled }}
-        - name: wait-browser
-          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command:
-            - sh
-            - -c
-            - until curl -s -o /dev/null -m 3 http://{{ include "agent-claude.browserName" . }}:{{ .Values.browser.port }}/mcp; do sleep 2; done
-        {{- end }}
         {{- if .Values.backup.enabled }}
         - name: restore
           image: {{ .Values.backup.image }}
@@ -93,14 +84,32 @@ spec:
             - name: SOURCE_FOLDER
               value: /agent/data
             - name: RESTORE_OWNER
-              value: "0:0"
+              value: {{ .Values.backup.restoreOwner | quote }}
           volumeMounts:
             - name: data
               mountPath: /agent/data
             - name: backup-token
               mountPath: /secrets
               readOnly: true
-      {{- end }}
+        {{- end }}
+        {{- if .Values.browser.enabled }}
+        - name: data-ready
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [sh, -c, "mkdir -p /agent/data/.ready && : > /agent/data/.ready/.git"]
+          volumeMounts:
+            - name: data
+              mountPath: /agent/data
+        {{- end }}
+        {{- if .Values.browser.enabled }}
+        - name: wait-browser
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - until curl -s -o /dev/null -m 3 http://{{ include "agent-claude.browserName" . }}:{{ .Values.browser.port }}/mcp; do sleep 2; done
+        {{- end }}
       containers:
         - name: agent
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}

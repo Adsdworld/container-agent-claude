@@ -36,6 +36,7 @@ backup:
   token: ""
   branch: ""
   interval: 300
+  restoreOwner: "0:0"
 
 resources: {}
 
@@ -52,6 +53,7 @@ browser:
   port: 8931
   allowedOrigins: ""
   shmSize: 1Gi
+  owner: "1000:1000"
   storage:
     className: ""
     size: 1Gi
