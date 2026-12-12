@@ -81,13 +81,17 @@ spec:
               value: {{ .Values.backup.remoteUser | quote }}
             - name: BACKUP_TOKEN_FILE
               value: /secrets/token
-            - name: SOURCE_FOLDER
-              value: /agent/data
+            - name: BACKUP_SOURCES
+              value: agent/data=/agent/data{{ if .Values.browser.enabled }} browser=/browser{{ end }}
             - name: RESTORE_OWNER
               value: {{ .Values.backup.restoreOwner | quote }}
           volumeMounts:
             - name: data
               mountPath: /agent/data
+            {{- if .Values.browser.enabled }}
+            - name: browser
+              mountPath: /browser
+            {{- end }}
             - name: backup-token
               mountPath: /secrets
               readOnly: true
@@ -156,10 +160,17 @@ spec:
               value: {{ .Values.backup.remoteUser | quote }}
             - name: BACKUP_TOKEN_FILE
               value: /secrets/token
+            - name: BACKUP_SOURCES
+              value: agent/data=/source/data{{ if .Values.browser.enabled }} browser=/source/browser{{ end }}
           volumeMounts:
             - name: data
-              mountPath: /source
+              mountPath: /source/data
               readOnly: true
+            {{- if .Values.browser.enabled }}
+            - name: browser
+              mountPath: /source/browser
+              readOnly: true
+            {{- end }}
             - name: backup-token
               mountPath: /secrets
               readOnly: true
@@ -178,6 +189,11 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ include "agent-claude.name" . }}-data
+        {{- if and .Values.backup.enabled .Values.browser.enabled }}
+        - name: browser
+          persistentVolumeClaim:
+            claimName: {{ include "agent-claude.browserName" . }}
+        {{- end }}
         {{- if .Values.backup.enabled }}
         - name: backup-token
           secret:

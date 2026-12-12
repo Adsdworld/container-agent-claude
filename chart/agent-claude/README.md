@@ -12,7 +12,7 @@ expects. Nothing in it is specific to a machine; every choice comes from the val
 | ConfigMap | `config.files` mounted read-only at `/agent/config`, or the one named in `config.existingConfigMap` |
 | Secret | `CLAUDE_CODE_OAUTH_TOKENS` (the list joined with commas), `ANTHROPIC_API_KEY`, `secretEnv`, the backup token |
 | PersistentVolumeClaim | `/agent/data`, kept when the release is removed |
-| Backup (optional) | An init container restores the branch of the instance into an empty volume, then a sidecar copies it back |
+| Backup (optional) | An init container restores the branch of the instance into the empty volumes, then a sidecar copies them back. The branch holds `agent/data/` and, with the browser, `browser/` (its profile, cookies included) |
 
 The pod restarts when the configuration or the secret changes. With `config.existingConfigMap`, give a name that
 changes with the content (a hash suffix) to get the same effect.
