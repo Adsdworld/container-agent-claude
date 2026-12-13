@@ -74,6 +74,15 @@ jobs:
           docker exec smoke test -x /agent/data/venv/bin/python
           docker exec smoke grep -q 'bible.md is missing or empty' /agent/data/logs/agent.log
           docker rm -f smoke
+          mkdir -p smoke/no-token/config smoke/no-token/data
+          echo 'Do nothing.' > smoke/no-token/config/bible.md
+          docker run -d --name no-token -e AGENT_INTERVAL=3600 \
+            -v "$PWD/smoke/no-token/config:/agent/config:ro" -v "$PWD/smoke/no-token/data:/agent/data" agent:test
+          sleep 10
+          docker logs no-token
+          docker exec no-token grep -q 'run skipped: no Claude token' /agent/data/logs/agent.log
+          docker exec no-token grep -q 'next run at' /agent/data/logs/agent.log
+          docker rm -f no-token
       - name: Push
         if: github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7

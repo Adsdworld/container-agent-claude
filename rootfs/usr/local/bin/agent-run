@@ -56,6 +56,13 @@ if [ ! -s "$CONFIG/bible.md" ]; then
     exit 1
 fi
 
+credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
+if [ -z "$credentials" ] && [ ! -s "${CLAUDE_CONFIG_DIR:-$DATA/claude}/.credentials.json" ]; then
+    touch /run/agent-run-started
+    log "run skipped: no Claude token, set CLAUDE_CODE_OAUTH_TOKENS or ANTHROPIC_API_KEY"
+    exit 0
+fi
+
 if [ -s "$CONFIG/prompt.md" ]; then
     prompt="$(cat "$CONFIG/prompt.md")"
 else

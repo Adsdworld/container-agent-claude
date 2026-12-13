@@ -148,7 +148,7 @@ the commit of the image it runs and the version of Claude Code.
 
 | Variable                  | Default          | Description                                                        |
 | ------------------------- | ---------------- | ------------------------------------------------------------------ |
-| `CLAUDE_CODE_OAUTH_TOKEN` | none             | Token of your Claude subscription, created with `claude setup-token`. Required unless `ANTHROPIC_API_KEY` is set. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | none             | Token of your Claude subscription, created with `claude setup-token`. Without it nor `ANTHROPIC_API_KEY`, the container starts and every run is skipped. |
 | `CLAUDE_CODE_OAUTH_TOKENS` | none            | Several subscription tokens, separated by commas, spaces or newlines. When one hits its usage limit (the 5-hour window), the run continues with the next. Can be combined with `CLAUDE_CODE_OAUTH_TOKEN`. |
 | `AGENT_TOKEN_COOLDOWN`    | `18000`          | Seconds a token that hit its limit is set aside before it is tried first again. |
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |

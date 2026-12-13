@@ -38,8 +38,9 @@ changes with the content (a hash suffix) to get the same effect.
 | `backup.interval`, `backup.image` | `300`, `ghcr.io/adsdworld/container-backup:latest` | Seconds between copies, image |
 | `resources` | `{}` | Requests and limits of the agent |
 
-A release needs `claude.tokens` or `claude.apiKey`, and a `bible.md` in `config.files` or a
-`config.existingConfigMap`; otherwise rendering fails with a message saying which one is missing.
+A release needs a `bible.md` in `config.files` or a `config.existingConfigMap`; otherwise rendering fails with
+a message saying so. Without `claude.tokens` nor `claude.apiKey` the agent is installed and runs nothing: each
+run writes in `agent.log` that no token is set. Adding one restarts the pod.
 
 ## Try it
 
