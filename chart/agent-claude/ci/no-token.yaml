@@ -1,0 +1,5 @@
+agent: imporver
+instance: nas
+config:
+  files:
+    bible.md: x

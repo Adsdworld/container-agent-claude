@@ -1,0 +1,205 @@
+{{- if .Values.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "agent-claude.name" . }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicas }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "agent-claude.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "agent-claude.labels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      initContainers:
+        {{- if .Values.firewall.enabled }}
+        - name: firewall
+          image: {{ .Values.firewall.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          restartPolicy: Always
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+          startupProbe:
+            exec:
+              command: [sh, -c, "curl -fsS http://127.0.0.1/ | grep -qx Ok"]
+            periodSeconds: 1
+            timeoutSeconds: 6
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command: [sh, -c, "curl -fsS http://127.0.0.1/ | grep -qx Ok"]
+            periodSeconds: 10
+            timeoutSeconds: 6
+            failureThreshold: 1
+          volumeMounts:
+            - name: firewall
+              mountPath: /config
+              readOnly: true
+        {{- end }}
+        - name: config
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - |
+              cd /config-source
+              for f in *; do
+                target="/agent-config/$(printf %s "$f" | sed 's|__|/|g')"
+                mkdir -p "$(dirname "$target")"
+                cp -L "$f" "$target"
+              done
+              [ -e /agent-config/environment ] || : > /agent-config/environment
+          volumeMounts:
+            - name: config-source
+              mountPath: /config-source
+              readOnly: true
+            - name: config
+              mountPath: /agent-config
+        {{- if .Values.backup.enabled }}
+        - name: restore
+          image: {{ .Values.backup.image }}
+          env:
+            - name: MODE
+              value: restore
+            - name: BACKUP_BRANCH
+              value: {{ include "agent-claude.backupBranch" . | quote }}
+            - name: BACKUP_REMOTE_URL
+              value: {{ .Values.backup.remoteUrl | quote }}
+            - name: BACKUP_REMOTE_USER
+              value: {{ .Values.backup.remoteUser | quote }}
+            - name: BACKUP_TOKEN_FILE
+              value: /secrets/token
+            - name: BACKUP_SOURCES
+              value: agent/data=/agent/data{{ if .Values.browser.enabled }} browser=/browser{{ end }}
+            - name: RESTORE_OWNER
+              value: {{ .Values.backup.restoreOwner | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /agent/data
+            {{- if .Values.browser.enabled }}
+            - name: browser
+              mountPath: /browser
+            {{- end }}
+            - name: backup-token
+              mountPath: /secrets
+              readOnly: true
+        {{- end }}
+        {{- if .Values.browser.enabled }}
+        - name: data-ready
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [sh, -c, "mkdir -p /agent/data/.ready && : > /agent/data/.ready/.git"]
+          volumeMounts:
+            - name: data
+              mountPath: /agent/data
+        {{- end }}
+        {{- if .Values.browser.enabled }}
+        - name: wait-browser
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - until curl -s -o /dev/null -m 3 http://{{ include "agent-claude.browserName" . }}:{{ .Values.browser.port }}/mcp; do sleep 2; done
+        {{- end }}
+      containers:
+        - name: agent
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            - name: TZ
+              value: {{ .Values.timezone | quote }}
+            - name: AGENT_MODEL
+              value: {{ .Values.model | quote }}
+            - name: AGENT_EFFORT
+              value: {{ .Values.effort | quote }}
+            - name: AGENT_INTERVAL
+              value: {{ .Values.interval | quote }}
+            {{- range $key, $value := .Values.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- if include "agent-claude.hasSecret" . }}
+          envFrom:
+            - secretRef:
+                name: {{ include "agent-claude.secretName" . }}
+          {{- end }}
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: config
+              mountPath: /agent/config
+              readOnly: true
+            - name: data
+              mountPath: /agent/data
+        {{- if .Values.backup.enabled }}
+        - name: backup
+          image: {{ .Values.backup.image }}
+          env:
+            - name: BACKUP_BRANCH
+              value: {{ include "agent-claude.backupBranch" . | quote }}
+            - name: BACKUP_INTERVAL
+              value: {{ .Values.backup.interval | quote }}
+            - name: BACKUP_REMOTE_URL
+              value: {{ .Values.backup.remoteUrl | quote }}
+            - name: BACKUP_REMOTE_USER
+              value: {{ .Values.backup.remoteUser | quote }}
+            - name: BACKUP_TOKEN_FILE
+              value: /secrets/token
+            - name: BACKUP_SOURCES
+              value: agent/data=/source/data{{ if .Values.browser.enabled }} browser=/source/browser{{ end }}
+          volumeMounts:
+            - name: data
+              mountPath: /source/data
+              readOnly: true
+            {{- if .Values.browser.enabled }}
+            - name: browser
+              mountPath: /source/browser
+              readOnly: true
+            {{- end }}
+            - name: backup-token
+              mountPath: /secrets
+              readOnly: true
+        {{- end }}
+      volumes:
+        - name: config-source
+          configMap:
+            name: {{ include "agent-claude.configName" . }}
+        - name: config
+          emptyDir: {}
+        {{- if .Values.firewall.enabled }}
+        - name: firewall
+          configMap:
+            name: {{ include "agent-claude.name" . }}-firewall
+        {{- end }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "agent-claude.name" . }}-data
+        {{- if and .Values.backup.enabled .Values.browser.enabled }}
+        - name: browser
+          persistentVolumeClaim:
+            claimName: {{ include "agent-claude.browserName" . }}
+        {{- end }}
+        {{- if .Values.backup.enabled }}
+        - name: backup-token
+          secret:
+            secretName: {{ include "agent-claude.secretName" . }}
+            items:
+              - key: backup-token
+                path: token
+        {{- end }}
+{{- end }}

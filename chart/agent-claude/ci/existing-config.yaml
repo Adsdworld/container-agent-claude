@@ -1,0 +1,6 @@
+agent: imporver
+instance: nas
+claude:
+  apiKey: sk-ant-api-test
+config:
+  existingConfigMap: imporver-config-abc123
