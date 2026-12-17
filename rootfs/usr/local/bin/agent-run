@@ -231,7 +231,7 @@ before="$(cron_jobs < /tmp/agent/crontab)"
 if supercronic -test "$DATA/crontab" >> "$LOG" 2>&1 && cp "$DATA/crontab" /tmp/agent/crontab.new && mv /tmp/agent/crontab.new /tmp/agent/crontab; then
     pkill -USR2 -x supercronic
     changes="$(diff --old-line-format='removed job: %L' --new-line-format='added job: %L' --unchanged-line-format='' \
-        <(printf '%s\n' "$before") <(cron_jobs < /tmp/agent/crontab))"
+        <([ -z "$before" ] || printf '%s\n' "$before") <(cron_jobs < /tmp/agent/crontab))"
     while IFS= read -r line; do
         [ -n "$line" ] && log "crontab $line"
     done <<< "$changes"

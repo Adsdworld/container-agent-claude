@@ -96,8 +96,11 @@ hasnt token-mode 'fake-'
 echo '== jobs of the crontab get the environment of the container and of config/environment'
 mkdir -p "$dir/jobs/config" "$dir/jobs/data"
 echo 'FROM_CONFIG=from-the-config-file' > "$dir/jobs/config/environment"
-echo '@every 2s /usr/local/bin/agent-exec printenv AGENT_MODEL FROM_CONFIG' > "$dir/jobs/data/crontab"
-WAIT=8 start jobs -e AGENT_MODEL=from-the-container
+echo '* * * * * /usr/local/bin/agent-exec printenv AGENT_MODEL FROM_CONFIG' > "$dir/jobs/data/crontab"
+WAIT=2 start jobs -e AGENT_MODEL=from-the-container
+# The job runs at the next minute: wait for its log, 75 seconds at most.
+for _ in $(seq 1 75); do docker exec jobs test -s /agent/data/logs/scripts/printenv.log && break; sleep 1; done
+docker exec jobs test -s /agent/data/logs/scripts/printenv.log || { echo "FAIL jobs: the job did not run"; docker exec jobs cat /agent/data/logs/agent.log; exit 1; }
 docker exec jobs grep -q from-the-container /agent/data/logs/scripts/printenv.log
 docker exec jobs grep -q from-the-config-file /agent/data/logs/scripts/printenv.log
 
