@@ -83,6 +83,13 @@ jobs:
           docker exec no-token grep -q 'run skipped: no Claude token' /agent/data/logs/agent.log
           docker exec no-token grep -q 'next run at' /agent/data/logs/agent.log
           docker rm -f no-token
+          docker run -d --name skip-start -e AGENT_INTERVAL=3600 -e AGENT_SKIP_START_RUN=1 \
+            -v "$PWD/smoke/no-token/config:/agent/config:ro" -v "$PWD/smoke/no-token/data:/agent/data" agent:test
+          sleep 10
+          docker logs skip-start
+          docker exec skip-start grep -q "run at start skipped" /agent/data/logs/agent.log
+          docker exec skip-start grep -q "next run at" /agent/data/logs/agent.log
+          docker rm -f skip-start
           mkdir -p smoke/interval-off/config smoke/interval-off/data
           echo "Do nothing." > smoke/interval-off/config/bible.md
           docker run -d --name interval-off -e AGENT_INTERVAL=0 \

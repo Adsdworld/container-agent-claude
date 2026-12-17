@@ -62,7 +62,8 @@ A container without a bible starts, but skips every run.
 ## Schedule
 
 Every time the container starts, the agent runs immediately: restarting the
-container is the way to ask it to work now. It then runs again every
+container is the way to ask it to work now. Set `AGENT_SKIP_START_RUN=1` to
+skip that run; messages already in the inbox then still start one. It then runs again every
 `AGENT_INTERVAL` seconds, counted from the start of the previous run (86400 by
 default, once a day). A run that lasts longer than the interval is followed
 immediately by the next one, and two runs never overlap.
@@ -159,6 +160,7 @@ the commit of the image it runs and the version of Claude Code.
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |
 | `AGENT_MODEL`             | `sonnet`         | Model used for the runs: an exact model ID, or a Claude Code alias (`haiku`, `sonnet`, `opus`) that follows the newest model of that family. |
 | `AGENT_EFFORT`            | `medium`         | Effort level of the runs: `low`, `medium`, `high`, `xhigh` or `max`.        |
+| `AGENT_SKIP_START_RUN`    | `0`              | `1` skips the run that happens when the container starts. Messages already in the inbox still start a run. |
 | `AGENT_INTERVAL`          | `86400`          | Seconds between the starts of two runs. `0` (or a negative number) turns the scheduled runs off: the agent still runs at start, then only works for the inbox, `agent-ask` and `agent-run`. |
 | `AGENT_ASK_MAX_DEPTH`     | `256`            | Longest chain of questions from scripts.                           |
 | `AGENT_ASK_MAX_PER_DAY`   | `24`             | Maximum number of runs started by questions in a day.              |
