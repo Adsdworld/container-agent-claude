@@ -56,7 +56,12 @@ if [ ! -s "$CONFIG/bible.md" ]; then
     exit 1
 fi
 
-credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
+# CLAUDE_CODE_OAUTH_TOKEN, for one token, is no longer read: only the list is.
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+    log "warning: CLAUDE_CODE_OAUTH_TOKEN is no longer read, set CLAUDE_CODE_OAUTH_TOKENS"
+    unset CLAUDE_CODE_OAUTH_TOKEN
+fi
+credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
 if [ -z "$credentials" ] && [ ! -s "${CLAUDE_CONFIG_DIR:-$DATA/claude}/.credentials.json" ]; then
     touch /tmp/agent/run-started
     log "run skipped: no Claude token, set CLAUDE_CODE_OAUTH_TOKENS or ANTHROPIC_API_KEY"
@@ -96,42 +101,85 @@ if [ -s "$CONFIG/mcp.json" ]; then
 fi
 
 # Subscription tokens: CLAUDE_CODE_OAUTH_TOKENS (comma, space or newline
-# separated) and/or CLAUDE_CODE_OAUTH_TOKEN. A token that hits its usage limit is
-# put aside for AGENT_TOKEN_COOLDOWN seconds and the run continues with the next.
+# separated). A token that hits its usage limit is passed over: the run
+# continues with the next one.
 tokens=()
-for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' ') ${CLAUDE_CODE_OAUTH_TOKEN:-}; do
+for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' '); do
     [[ " ${tokens[*]:-} " == *" $token "* ]] || tokens+=("$token")
 done
 
-LIMITS="$DATA/state/token-limits"   # "<token fingerprint> <epoch of the limit>"
-touch "$LIMITS"
 fingerprint() { printf '%s' "$1" | sha256sum | cut -c1-12; }
-limited_at() { awk -v f="$(fingerprint "$1")" '$1 == f { t = $2 } END { print t + 0 }' "$LIMITS"; }
-mark_limited() {
-    { grep -v "^$(fingerprint "$1") " "$LIMITS"; echo "$(fingerprint "$1") $(date +%s)"; } > "$LIMITS.tmp"
-    mv "$LIMITS.tmp" "$LIMITS"
-}
 # True when the attempt ended on a usage or rate limit error.
 hit_limit() {
     tail -n 5 "$1" | grep -q '"is_error":[[:space:]]*true' \
         && tail -n 5 "$1" | grep -qiE 'usage limit|limit reached|hit your limit|rate_limit|rate limit|out of (extra )?usage'
 }
 
-# Tokens whose limit is the oldest (or never hit) come first.
+mode="${AGENT_TOKEN_MODE:-sequential}"
+case "$mode" in
+    sequential | least-used) ;;
+    *)
+        touch /tmp/agent/run-started
+        log "run skipped: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used"
+        exit 0
+        ;;
+esac
+
+# Prints "<5 hour %> <weekly %>" for a token, or logs why it cannot and fails.
+# The token goes in a header read from a pipe, never on a command line.
+token_usage() {
+    local body code five week
+    body="$(mktemp)"
+    code="$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' \
+        -H @<(printf 'Authorization: Bearer %s\n' "$1") -H 'anthropic-beta: oauth-2025-04-20' \
+        https://api.anthropic.com/api/oauth/usage 2>&1)" || true
+    if [ "$code" != 200 ]; then
+        log "token $(fingerprint "$1"): usage unreadable, ignored (HTTP ${code:0:200}: $(head -c 200 "$body" | tr '\n' ' '))"
+        rm -f "$body"
+        return 1
+    fi
+    read -r five week < <(jq -r '[(.five_hour.utilization // 0), (.seven_day.utilization // 0)] | map(floor) | @tsv' "$body" 2>/dev/null)
+    rm -f "$body"
+    if ! [[ "${five:-}" =~ ^[0-9]+$ && "${week:-}" =~ ^[0-9]+$ ]]; then
+        log "token $(fingerprint "$1"): usage unreadable, ignored (unexpected answer)"
+        return 1
+    fi
+    echo "$five $week"
+}
+
 ordered=()
-if [ "${#tokens[@]}" -gt 0 ]; then
-    cooldown="${AGENT_TOKEN_COOLDOWN:-18000}"
-    now=$(date +%s)
-    fresh=()
-    resting=()
+if [ "${#tokens[@]}" -gt 1 ]; then
+    # The tokens that are neither at their 5 hour limit nor at their weekly
+    # limit, in the order of the list (sequential) or the least used of the week first.
+    usable=()
+    unreadable=0
     for token in "${tokens[@]}"; do
-        if [ $((now - $(limited_at "$token"))) -ge "$cooldown" ]; then
-            fresh+=("$token")
+        if usage="$(token_usage "$token")"; then
+            read -r five week <<< "$usage"
+            if [ "$five" -ge 100 ] || [ "$week" -ge 100 ]; then
+                log "token $(fingerprint "$token"): 5 h $five %, week $week %, at its limit, not used"
+            else
+                log "token $(fingerprint "$token"): 5 h $five %, week $week %"
+                usable+=("$week $token")
+            fi
         else
-            resting+=("$token")
+            unreadable=$((unreadable + 1))
         fi
     done
-    ordered=("${fresh[@]}" "${resting[@]}")
+    if [ "${#usable[@]}" -eq 0 ]; then
+        touch /tmp/agent/run-started
+        log "run skipped: no token is usable with AGENT_TOKEN_MODE=$mode (${unreadable} unreadable, ${#tokens[@]} in all)"
+        exit 0
+    fi
+    if [ "$mode" = least-used ]; then
+        mapfile -t usable < <(printf '%s\n' "${usable[@]}" | sort -n -s -k1,1)
+    fi
+    for entry in "${usable[@]}"; do
+        ordered+=("${entry#* }")
+    done
+    log "AGENT_TOKEN_MODE=$mode: token $(fingerprint "${ordered[0]}") first, ${#ordered[@]} usable of ${#tokens[@]}"
+elif [ "${#tokens[@]}" -eq 1 ]; then
+    ordered=("${tokens[0]}")
 else
     ordered=("")
 fi
@@ -157,7 +205,6 @@ for token in "${ordered[@]}"; do
     status=$?
     cat "$attempt" >> "$TRANSCRIPT"
     if [ -n "$token" ] && hit_limit "$attempt"; then
-        mark_limited "$token"
         log "token $(fingerprint "$token") (#$position of ${#ordered[@]}) hit its usage limit, $([ "$position" -lt "${#ordered[@]}" ] && echo "trying the next one" || echo "no token left")"
         continue
     fi

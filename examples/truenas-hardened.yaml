@@ -15,7 +15,7 @@ services:
       - no-new-privileges:true
     environment:
       TZ: Europe/Paris
-      CLAUDE_CODE_OAUTH_TOKEN: "<token from `claude setup-token`>"
+      CLAUDE_CODE_OAUTH_TOKENS: "<token from `claude setup-token`>"
       AGENT_MODEL: sonnet
       AGENT_INTERVAL: "86400"
     volumes:

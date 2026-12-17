@@ -125,6 +125,28 @@ jobs:
           docker exec interval-off grep -q "skipped: no Claude token" /agent/data/logs/agent.log
           if docker exec interval-off grep -q "next run at" /agent/data/logs/agent.log; then exit 1; fi
           docker rm -f interval-off
+          mkdir -p smoke/token-mode/config smoke/token-mode/data
+          chmod 777 smoke/token-mode/data
+          echo "Do nothing." > smoke/token-mode/config/bible.md
+          docker run -d --name token-mode -e AGENT_INTERVAL=0 \
+            -e CLAUDE_CODE_OAUTH_TOKENS=fake-one,fake-two \
+            -v "$PWD/smoke/token-mode/config:/agent/config:ro" -v "$PWD/smoke/token-mode/data:/agent/data" agent:test
+          sleep 15
+          docker logs token-mode
+          docker exec token-mode grep -q "usage unreadable, ignored" /agent/data/logs/agent.log
+          docker exec token-mode grep -q "run skipped: no token is usable with AGENT_TOKEN_MODE=sequential" /agent/data/logs/agent.log
+          if docker exec token-mode grep -q "fake-" /agent/data/logs/agent.log; then exit 1; fi
+          docker rm -f token-mode
+          mkdir -p smoke/singular/config smoke/singular/data
+          chmod 777 smoke/singular/data
+          echo "Do nothing." > smoke/singular/config/bible.md
+          docker run -d --name singular -e AGENT_INTERVAL=0 -e CLAUDE_CODE_OAUTH_TOKEN=fake-one \
+            -v "$PWD/smoke/singular/config:/agent/config:ro" -v "$PWD/smoke/singular/data:/agent/data" agent:test
+          sleep 10
+          docker logs singular
+          docker exec singular grep -q "CLAUDE_CODE_OAUTH_TOKEN is no longer read" /agent/data/logs/agent.log
+          docker exec singular grep -q "run skipped: no Claude token" /agent/data/logs/agent.log
+          docker rm -f singular
       - name: Push
         if: github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7

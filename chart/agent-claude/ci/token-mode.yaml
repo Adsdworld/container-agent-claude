@@ -1,0 +1,10 @@
+claude:
+  tokenMode: least-used
+  tokens:
+    - sk-ant-oat01-test-one
+    - sk-ant-oat01-test-two
+config:
+  files:
+    bible.md: |
+      # Rules
+      Be careful.
