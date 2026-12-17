@@ -11,6 +11,7 @@ image:
 timezone: UTC
 model: sonnet
 effort: medium
+# Seconds between two runs; leave empty for no scheduled run.
 interval: 86400
 env: {}
 
