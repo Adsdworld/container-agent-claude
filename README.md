@@ -4,6 +4,8 @@
 [![License](https://img.shields.io/github/license/Adsdworld/container-agent-claude)](LICENSE)
 [![Container image](https://img.shields.io/badge/ghcr.io-container--agent--claude-blue?logo=docker)](https://github.com/Adsdworld/container-agent-claude/pkgs/container/container-agent-claude)
 [![Runs as non-root](https://img.shields.io/badge/runs%20as-non--root-brightgreen)](docs/reference.md#security)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18324/badge)](https://www.bestpractices.dev/projects/18324)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Adsdworld/container-agent-claude/badge)](https://scorecard.dev/viewer/?uri=github.com/Adsdworld/container-agent-claude)
 
 **A Claude Code agent that works on its own, in a container, under rules you write.**
 
