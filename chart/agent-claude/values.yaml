@@ -12,7 +12,6 @@ timezone: UTC
 model: sonnet
 effort: medium
 interval: 86400
-# Do not start a run when the pod starts.
 skipStartRun: false
 env: {}
 
