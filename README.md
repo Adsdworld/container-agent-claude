@@ -104,6 +104,12 @@ The agent is one container. These others, each in its own repository, plug into 
 | [**container-agent-to-agent**](https://github.com/Adsdworld/container-agent-to-agent) | Makes the agent reachable by other agents over the A2A protocol: each message becomes a file in its inbox. |
 | **ECS logger** | An MCP server that lets agents and scripts write structured logs in the Elastic Common Schema. |
 
+## Feedback and contributions
+
+- **A bug or an idea:** open an [issue](https://github.com/Adsdworld/container-agent-claude/issues/new/choose). Reports and answers stay public.
+- **A change:** see [CONTRIBUTING.md](CONTRIBUTING.md): a pull request, with the checks passing and a test for the new behaviour.
+- **A vulnerability:** report it privately, as [SECURITY.md](SECURITY.md) explains.
+
 ## Going further
 
 All the details are in the [reference](docs/reference.md):

@@ -1,0 +1,3 @@
+#!/bin/sh
+# A claude that does nothing, so that a run ends at once.
+exit 0
