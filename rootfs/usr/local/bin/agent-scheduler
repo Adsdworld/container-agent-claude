@@ -5,22 +5,38 @@ LOG=/agent/data/logs/agent.log
 INBOX=/agent/data/inbox
 STARTED=/tmp/agent/run-started
 interval="${AGENT_INTERVAL:-86400}"
+skip_start="${AGENT_SKIP_START_RUN:-0}"
 
-if ! [[ "$interval" =~ ^[0-9]+$ ]] || [ "$interval" -eq 0 ]; then
-    echo "$(date -Is) warning: AGENT_INTERVAL=$interval is not a positive number of seconds, using 86400" >> "$LOG"
+if ! [[ "$interval" =~ ^-?[0-9]+$ ]]; then
+    echo "$(date -Is) warning: AGENT_INTERVAL=$interval is not a number of seconds, using 86400" >> "$LOG"
     interval=86400
+fi
+if [ "$skip_start" != 0 ] && [ "$skip_start" != 1 ]; then
+    echo "$(date -Is) warning: AGENT_SKIP_START_RUN=$skip_start is neither 0 nor 1, the agent runs at start" >> "$LOG"
+    skip_start=0
 fi
 
 while true; do
     start=$(date +%s)
-    /usr/local/bin/agent-run
-    next=$((start + interval))
-    now=$(date +%s)
-    if [ "$next" -gt "$now" ]; then
-        echo "$(date -Is) next run at $(date -Is -d "@$next")" >> "$LOG"
+    if [ "$skip_start" = 1 ]; then
+        echo "$(date -Is) run at start skipped (AGENT_SKIP_START_RUN=1)" >> "$LOG"
+        # Messages already in the inbox are newer than this: they start a run.
+        [ -e "$STARTED" ] || touch -d @0 "$STARTED"
+        skip_start=0
+    else
+        /usr/local/bin/agent-run
+    fi
+    # With an interval of 0 or less, no run is scheduled: next stays empty and
+    # only a message in the inbox ends the wait.
+    next=
+    if [ "$interval" -gt 0 ]; then
+        next=$((start + interval))
+        if [ "$next" -gt "$(date +%s)" ]; then
+            echo "$(date -Is) next run at $(date -Is -d "@$next")" >> "$LOG"
+        fi
     fi
     # A message left in the inbox since the last run starts the next one now.
-    while [ "$(date +%s)" -lt "$next" ]; do
+    while [ -z "$next" ] || [ "$(date +%s)" -lt "$next" ]; do
         if [ -n "$(find "$INBOX" -maxdepth 1 -type f ! -name '.*' -cnewer "$STARTED" 2>/dev/null)" ]; then
             echo "$(date -Is) new message in the inbox, run now" >> "$LOG"
             break

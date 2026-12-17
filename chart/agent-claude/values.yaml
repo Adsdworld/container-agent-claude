@@ -11,7 +11,9 @@ image:
 timezone: UTC
 model: sonnet
 effort: medium
+# Seconds between two runs. 0 turns the scheduled runs off; the run at start stays.
 interval: 86400
+skipStartRun: false
 env: {}
 
 claude:
