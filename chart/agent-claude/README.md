@@ -24,7 +24,7 @@ changes with the content (a hash suffix) to get the same effect.
 | `enabled` | `true` | `false` renders nothing: the agent is removed, its volume stays |
 | `agent`, `instance` | `agent`, `default` | Name of the agent and of the instance; they name every object and the backup branch |
 | `image.repository`, `image.tag`, `image.pullPolicy` | `ghcr.io/adsdworld/container-agent-claude`, `latest`, `Always` | The agent image |
-| `timezone`, `model`, `effort`, `interval` | `UTC`, `sonnet`, `medium`, `86400` | `TZ`, `AGENT_MODEL`, `AGENT_EFFORT`, `AGENT_INTERVAL` |
+| `timezone`, `model`, `effort`, `interval` | `UTC`, `sonnet`, `medium`, `86400` | `TZ`, `AGENT_MODEL`, `AGENT_EFFORT`, `AGENT_INTERVAL` (`interval: 0` turns the scheduled runs off) |
 | `env` | `{}` | Other plain variables |
 | `claude.tokens` | `[]` | Claude subscription tokens, as many as the instance has |
 | `claude.apiKey` | | An API key instead of tokens |

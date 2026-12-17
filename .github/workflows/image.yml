@@ -83,6 +83,16 @@ jobs:
           docker exec no-token grep -q 'run skipped: no Claude token' /agent/data/logs/agent.log
           docker exec no-token grep -q 'next run at' /agent/data/logs/agent.log
           docker rm -f no-token
+          mkdir -p smoke/interval-off/config smoke/interval-off/data
+          echo "Do nothing." > smoke/interval-off/config/bible.md
+          docker run -d --name interval-off -e AGENT_INTERVAL=0 \
+            -v "$PWD/smoke/interval-off/config:/agent/config:ro" -v "$PWD/smoke/interval-off/data:/agent/data" agent:test
+          sleep 10
+          docker logs interval-off
+          docker exec interval-off grep -q "no scheduled run" /agent/data/logs/agent.log
+          docker exec interval-off grep -q "skipped: no Claude token" /agent/data/logs/agent.log
+          if docker exec interval-off grep -q "next run at" /agent/data/logs/agent.log; then exit 1; fi
+          docker rm -f interval-off
       - name: Push
         if: github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7

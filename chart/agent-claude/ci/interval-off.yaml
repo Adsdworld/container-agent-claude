@@ -1,0 +1,6 @@
+interval: 0
+config:
+  files:
+    bible.md: |
+      # Rules
+      Be careful.
