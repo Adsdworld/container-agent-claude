@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the scripts
+        run: |
+          for script in rootfs/usr/local/bin/* tests/*.sh; do bash -n "$script"; done
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
+          shellcheck --exclude=SC1091 rootfs/usr/local/bin/* tests/*.sh
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: agent:test
+          build-args: IMAGE_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Smoke tests
+        run: tests/smoke.sh agent:test ${{ github.sha }}
