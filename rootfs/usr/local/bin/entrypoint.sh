@@ -6,21 +6,27 @@ DATA=/agent/data
 SCHEDULE="$DATA/crontab"
 LOG="$DATA/logs/agent.log"
 
+# The agent runs as uid 1000: it must be able to write in its data folder.
 if [ ! -w "$DATA" ]; then
     echo "$(date -Is) fatal: $DATA is not writable by $(id -un) (uid $(id -u)). The agent runs as uid 1000: chown -R 1000:1000 the volume once, for example docker run --rm -v <volume>:/agent/data alpine chown -R 1000:1000 /agent/data" >&2
     exit 1
 fi
 
+# The folders of the agent, created when they do not exist yet.
 mkdir -p /tmp/agent "$HOME" "$DATA/scripts" "$DATA/inbox/done" "$DATA/state" "$DATA/logs/runs" "$DATA/claude"
 touch "$LOG"
 
+# The Python environment of the agent: pip installs its packages here, in the volume.
 if [ ! -x "$DATA/venv/bin/python" ]; then
     python3 -m venv --system-site-packages "$DATA/venv"
 fi
 
+# The crontab of the agent is only created when it does not exist, never overwritten.
 if [ ! -e "$SCHEDULE" ]; then
     echo '# Jobs of the agent, called through /usr/local/bin/agent-exec' > "$SCHEDULE"
 fi
+# supercronic exits when its crontab is invalid, and the container with it. It only
+# reads a copy that was checked: an invalid crontab of the agent never stops it.
 if supercronic -test "$SCHEDULE" >> "$LOG" 2>&1; then
     cp "$SCHEDULE" /tmp/agent/crontab
 else
