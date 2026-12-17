@@ -11,7 +11,7 @@ image:
 timezone: UTC
 model: sonnet
 effort: medium
-# Seconds between two runs; leave empty for no scheduled run.
+# Seconds between two runs. 0 turns the automatic runs off, including the one at start.
 interval: 86400
 env: {}
 

@@ -4,20 +4,32 @@ set -uo pipefail
 LOG=/agent/data/logs/agent.log
 INBOX=/agent/data/inbox
 STARTED=/run/agent-run-started
-interval="${AGENT_INTERVAL:-}"
+interval="${AGENT_INTERVAL:-86400}"
 
-# Without AGENT_INTERVAL, no run is scheduled: only the start, the inbox,
-# agent-ask and agent-run by hand start the agent.
-if [ -n "$interval" ] && { ! [[ "$interval" =~ ^[0-9]+$ ]] || [ "$interval" -eq 0 ]; }; then
-    echo "$(date -Is) warning: AGENT_INTERVAL=$interval is not a positive number of seconds, no run is scheduled" >> "$LOG"
-    interval=
+if ! [[ "$interval" =~ ^-?[0-9]+$ ]]; then
+    echo "$(date -Is) warning: AGENT_INTERVAL=$interval is not a number of seconds, using 86400" >> "$LOG"
+    interval=86400
+fi
+
+# 0 or a negative interval turns the automatic runs off: no run at start and
+# none on a schedule. Only the inbox, agent-ask and agent-run start the agent.
+if [ "$interval" -le 0 ]; then
+    echo "$(date -Is) automatic runs are off (AGENT_INTERVAL=$interval)" >> "$LOG"
+    # Messages already in the inbox are newer than this: they start a run.
+    [ -e "$STARTED" ] || touch -d @0 "$STARTED"
+    run_now=0
+else
+    run_now=1
 fi
 
 while true; do
     start=$(date +%s)
-    /usr/local/bin/agent-run
+    if [ "$run_now" = 1 ]; then
+        /usr/local/bin/agent-run
+    fi
+    run_now=1
     next=
-    if [ -n "$interval" ]; then
+    if [ "$interval" -gt 0 ]; then
         next=$((start + interval))
         if [ "$next" -gt "$(date +%s)" ]; then
             echo "$(date -Is) next run at $(date -Is -d "@$next")" >> "$LOG"

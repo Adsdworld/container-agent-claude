@@ -46,10 +46,11 @@ done
 [ -e "$DATA/scripts/.gitignore" ] || printf '%s\n' __pycache__/ '*.pyc' > "$DATA/scripts/.gitignore"
 
 echo "$(date -Is) container started, image ${AGENT_IMAGE_VERSION:-unknown}, $(claude --version 2>/dev/null | head -1)" | tee -a "$LOG"
-if [ -n "${AGENT_INTERVAL:-}" ]; then
-    echo "$(date -Is) a run every ${AGENT_INTERVAL} s" >> "$LOG"
+interval="${AGENT_INTERVAL:-86400}"
+if [[ "$interval" =~ ^-?[0-9]+$ ]] && [ "$interval" -le 0 ]; then
+    echo "$(date -Is) AGENT_INTERVAL=$interval: no automatic run, only the inbox, agent-ask and agent-run" >> "$LOG"
 else
-    echo "$(date -Is) AGENT_INTERVAL is not set, no scheduled run" >> "$LOG"
+    echo "$(date -Is) a run every $interval s" >> "$LOG"
 fi
 [ -s "$CONFIG/bible.md" ] || echo "$(date -Is) warning: $CONFIG/bible.md is missing or empty, runs will be skipped" >> "$LOG"
 

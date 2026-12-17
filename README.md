@@ -62,14 +62,16 @@ A container without a bible starts, but skips every run.
 ## Schedule
 
 Every time the container starts, the agent runs immediately: restarting the
-container is the way to ask it to work now.
+container is the way to ask it to work now. It then runs again every
+`AGENT_INTERVAL` seconds, counted from the start of the previous run (86400 by
+default, once a day). A run that lasts longer than the interval is followed
+immediately by the next one, and two runs never overlap.
 
-With `AGENT_INTERVAL` set, the agent then runs again every that many seconds,
-counted from the start of the previous run (`86400` is once a day). Without it,
-no run is scheduled: the agent only works at start, for a message in the inbox,
-for a question of a script (`agent-ask`) or when you call `agent-run`. A run that
-lasts longer than the interval is followed immediately by the next one, and two
-runs never overlap.
+Set `AGENT_INTERVAL=0` (or a negative number) to turn the automatic runs off:
+the agent then does not run when the container starts nor on a schedule, and
+only works for a message in the inbox, a question of a script (`agent-ask`) or
+when you call `agent-run`. Messages already in the inbox when the container
+starts still start a run.
 
 The schedule of the agent's own scripts lives in `/agent/data/crontab`. The
 agent adds lines there, through `agent-exec` so that the scripts get the
@@ -158,7 +160,7 @@ the commit of the image it runs and the version of Claude Code.
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |
 | `AGENT_MODEL`             | `sonnet`         | Model used for the runs: an exact model ID, or a Claude Code alias (`haiku`, `sonnet`, `opus`) that follows the newest model of that family. |
 | `AGENT_EFFORT`            | `medium`         | Effort level of the runs: `low`, `medium`, `high`, `xhigh` or `max`.        |
-| `AGENT_INTERVAL`          | none             | Seconds between the starts of two runs. Without it, no run is scheduled: only the start, the inbox, `agent-ask` and `agent-run` start the agent. |
+| `AGENT_INTERVAL`          | `86400`          | Seconds between the starts of two runs. `0` (or a negative number) turns the automatic runs off: no run at start, none on a schedule; only the inbox, `agent-ask` and `agent-run` start the agent. |
 | `AGENT_ASK_MAX_DEPTH`     | `256`            | Longest chain of questions from scripts.                           |
 | `AGENT_ASK_MAX_PER_DAY`   | `24`             | Maximum number of runs started by questions in a day.              |
 | `AGENT_MAX_TURNS`         | `150`            | Maximum number of turns of one run.                                |

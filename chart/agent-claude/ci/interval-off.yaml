@@ -1,4 +1,4 @@
-interval: ""
+interval: 0
 config:
   files:
     bible.md: |
