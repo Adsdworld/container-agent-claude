@@ -201,7 +201,7 @@ single token the mode does nothing.
 The usage comes from `https://api.anthropic.com/api/oauth/usage`, an endpoint
 that Anthropic does not document: it can change or refuse a token without
 notice, which is why a token that cannot be read is ignored rather than
-guessed. `AGENT_USAGE_URL` replaces the address.
+guessed.
 
 ### MCP servers
 

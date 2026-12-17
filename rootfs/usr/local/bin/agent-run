@@ -119,8 +119,9 @@ mode="${AGENT_TOKEN_MODE:-sequential}"
 case "$mode" in
     sequential | least-used) ;;
     *)
-        log "warning: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used, using sequential"
-        mode=sequential
+        touch /tmp/agent/run-started
+        log "run skipped: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used"
+        exit 0
         ;;
 esac
 
@@ -131,7 +132,7 @@ token_usage() {
     body="$(mktemp)"
     code="$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' \
         -H @<(printf 'Authorization: Bearer %s\n' "$1") -H 'anthropic-beta: oauth-2025-04-20' \
-        "${AGENT_USAGE_URL:-https://api.anthropic.com/api/oauth/usage}" 2>&1)" || true
+        https://api.anthropic.com/api/oauth/usage 2>&1)" || true
     if [ "$code" != 200 ]; then
         log "token $(fingerprint "$1"): usage unreadable, ignored (HTTP ${code:0:200}: $(head -c 200 "$body" | tr '\n' ' '))"
         rm -f "$body"
