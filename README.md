@@ -13,8 +13,8 @@ image is generic: what the agent does is entirely defined by the files you mount
 
 - Debian 13 (slim), Python 3 with `pip`, `venv`, `requests` and `yaml`
 - `curl`, `wget`, `jq`, `git`, `sqlite3`, `unzip`
-- Claude Code, running headless as `root` inside the container
-- `cron`, which starts the agent's own scripts on their schedule
+- Claude Code, running headless as the unprivileged user `agent` (uid 1000)
+- `supercronic`, a cron that needs no root, which starts the agent's own scripts on their schedule
 
 ## Layout
 
@@ -220,14 +220,51 @@ docker exec agent agent-run
   does whatever its bible and its judgment allow, without asking. The container
   is the sandbox, so do not mount anything it must not touch, and never the
   Docker socket.
-- It runs as `root` inside the container: it can install system packages and
-  change any file of the container. Only `/agent/data` survives a restart, and
-  `/agent/config` stays out of its reach as long as it is mounted read-only.
-  The image sets `IS_SANDBOX=1`, which Claude Code requires to skip permissions
-  as root.
-- Files it creates in `/agent/data` belong to root on the host.
+- Nothing in the container runs as root: the agent, its scripts, `supercronic`
+  and Claude Code all run as the user `agent` (uid/gid 1000). It owns
+  `/agent/data` and cannot write anywhere else: not `/etc`, not `/usr`, not
+  `/root`. A write outside `/agent/data` fails at once instead of being lost at
+  the next restart, and it cannot install system packages (`pip` installs
+  into `/agent/data/venv` and keeps working). Claude Code itself is
+  installed read-only in `/opt/claude`. `/agent/config` stays out of its reach
+  as long as it is mounted read-only.
+- Files it creates in `/agent/data` belong to uid 1000 on the host.
 - Everything in the environment, including the Claude token, is readable by the
   agent and its scripts.
+
+Being unprivileged is not being isolated: the agent can still use everything you
+give it, namely the network, the files you mount, the tokens and the MCP servers.
+
+### Hardened run
+
+The image works with every restriction Docker offers, which
+[`examples/truenas-hardened.yaml`](examples/truenas-hardened.yaml) sets:
+
+```bash
+docker run -d --name agent \
+  --user 1000:1000 --read-only --tmpfs /tmp \
+  --cap-drop ALL --security-opt no-new-privileges \
+  -e CLAUDE_CODE_OAUTH_TOKEN=... \
+  -v /srv/agent/config:/agent/config:ro \
+  -v /srv/agent/data:/agent/data \
+  ghcr.io/adsdworld/container-agent-claude:latest
+```
+
+The image needs no capability, writes only in `/agent/data` and `/tmp`, and
+`--read-only` is compatible. The default seccomp and AppArmor profiles of Docker
+apply as they are; the CI runs the container with the options above.
+
+### Upgrading from a version that ran as root
+
+An existing `/agent/data` belongs to root: the container refuses to start and
+says so. Give the folder to uid 1000 once:
+
+```bash
+docker run --rm -v /srv/agent/data:/agent/data alpine chown -R 1000:1000 /agent/data
+```
+
+On Kubernetes, the chart sets `fsGroup` for you. The agent's `crontab` is
+read by `supercronic`: the usual five-field lines work, as before.
 
 ## License
 

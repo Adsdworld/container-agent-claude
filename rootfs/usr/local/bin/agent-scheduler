@@ -3,7 +3,7 @@ set -uo pipefail
 
 LOG=/agent/data/logs/agent.log
 INBOX=/agent/data/inbox
-STARTED=/run/agent-run-started
+STARTED=/tmp/agent/run-started
 interval="${AGENT_INTERVAL:-86400}"
 
 if ! [[ "$interval" =~ ^[0-9]+$ ]] || [ "$interval" -eq 0 ]; then

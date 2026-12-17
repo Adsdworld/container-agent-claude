@@ -36,7 +36,14 @@ backup:
   token: ""
   branch: ""
   interval: 300
-  restoreOwner: "0:0"
+  restoreOwner: "1000:1000"
+
+# The agent runs as this user, with no capability and no privilege escalation.
+# The volume is given to its group (fsGroup); the data a restore writes goes to backup.restoreOwner.
+securityContext:
+  runAsUser: 1000
+  runAsGroup: 1000
+  readOnlyRootFilesystem: false
 
 resources: {}
 

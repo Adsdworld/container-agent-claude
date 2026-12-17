@@ -3,11 +3,16 @@ set -euo pipefail
 
 CONFIG=/agent/config
 DATA=/agent/data
-ENV_FILE=/run/agent.env
+ENV_FILE=/tmp/agent/agent.env
 SCHEDULE="$DATA/crontab"
 LOG="$DATA/logs/agent.log"
 
-mkdir -p "$DATA/scripts" "$DATA/inbox/done" "$DATA/state" "$DATA/logs/runs" "$DATA/claude"
+if [ ! -w "$DATA" ]; then
+    echo "$(date -Is) fatal: $DATA is not writable by $(id -un) (uid $(id -u)). The agent runs as uid 1000: chown -R 1000:1000 the volume once, for example docker run --rm -v <volume>:/agent/data alpine chown -R 1000:1000 /agent/data" >&2
+    exit 1
+fi
+
+mkdir -p /tmp/agent "$HOME" "$DATA/scripts" "$DATA/inbox/done" "$DATA/state" "$DATA/logs/runs" "$DATA/claude"
 touch "$LOG"
 
 if [ ! -x "$DATA/venv/bin/python" ]; then
@@ -27,7 +32,12 @@ if [ ! -e "$SCHEDULE" ]; then
 fi
 # Runs of the agent are no longer scheduled by cron: drop the old line.
 sed -i '\|/usr/local/bin/agent-run|d' "$SCHEDULE"
-crontab "$SCHEDULE" || echo "$(date -Is) warning: $SCHEDULE is invalid, no job scheduled" >> "$LOG"
+if supercronic -test "$SCHEDULE" >> "$LOG" 2>&1; then
+    cp "$SCHEDULE" /tmp/agent/crontab
+else
+    echo "$(date -Is) warning: $SCHEDULE is invalid, no job scheduled" >> "$LOG"
+    echo '# no job' > /tmp/agent/crontab
+fi
 
 # guidelines.md, appended to the system prompt before, became CLAUDE.md.
 if [ -s "$DATA/guidelines.md" ]; then
@@ -52,4 +62,4 @@ echo "$(date -Is) a run every ${AGENT_INTERVAL:-86400} s" >> "$LOG"
 /usr/local/bin/agent-scheduler &
 
 tail -n 0 -F "$LOG" &
-exec cron -f
+exec supercronic -quiet /tmp/agent/crontab
