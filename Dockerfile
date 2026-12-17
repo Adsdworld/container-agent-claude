@@ -11,7 +11,7 @@ RUN apt-get update \
         python3 python3-pip python3-venv python3-requests python3-yaml \
  && rm -rf /var/lib/apt/lists/*
 
-# Cron without root: supercronic reads the same crontab as the agent writes.
+# Cron without root: supercronic
 RUN curl -fsSL -o /usr/local/bin/supercronic \
         "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64" \
  && echo "${SUPERCRONIC_SHA256}  /usr/local/bin/supercronic" | sha256sum -c - \
@@ -40,7 +40,7 @@ RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/local/bin/agent-run /usr/local/b
  && mkdir -p /agent/config /agent/data \
  && chown agent:agent /agent/data
 
-ARG IMAGE_VERSION=dev
+ARG IMAGE_VERSION=unknown
 ENV AGENT_IMAGE_VERSION=$IMAGE_VERSION
 
 USER agent
