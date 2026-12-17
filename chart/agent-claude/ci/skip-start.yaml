@@ -1,0 +1,6 @@
+skipStartRun: true
+config:
+  files:
+    bible.md: |
+      # Rules
+      Be careful.

@@ -125,6 +125,8 @@ spec:
               value: {{ .Values.model | quote }}
             - name: AGENT_EFFORT
               value: {{ .Values.effort | quote }}
+            - name: AGENT_SKIP_START_RUN
+              value: {{ ternary "1" "0" (.Values.skipStartRun | default false) | quote }}
             - name: AGENT_INTERVAL
               value: {{ .Values.interval | quote }}
             {{- range $key, $value := .Values.env }}
