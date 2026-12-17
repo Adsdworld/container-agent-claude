@@ -52,3 +52,13 @@ run writes in `agent.log` that no token is set. Adding one restarts the pod.
 helm template imporver-nas chart/agent-claude -f chart/agent-claude/ci/one-token.yaml
 helm template imporver-eseo chart/agent-claude -f chart/agent-claude/ci/three-tokens-backup.yaml
 ```
+
+## Releases
+
+A git tag `vX.Y.Z` publishes the image as `X.Y.Z`, `X.Y` and `X` (and `main` publishes `latest` and the commit), and the chart as an OCI artifact whose image tag is `X.Y.Z`:
+
+```bash
+helm install my-agent oci://ghcr.io/adsdworld/charts/agent-claude --version X.Y.Z
+```
+
+The packaged chart is also attached to the GitHub release of the tag.
