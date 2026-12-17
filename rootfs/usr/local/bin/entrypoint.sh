@@ -48,7 +48,7 @@ done
 echo "$(date -Is) container started, image ${AGENT_IMAGE_VERSION:-unknown}, $(claude --version 2>/dev/null | head -1)" | tee -a "$LOG"
 interval="${AGENT_INTERVAL:-86400}"
 if [[ "$interval" =~ ^-?[0-9]+$ ]] && [ "$interval" -le 0 ]; then
-    echo "$(date -Is) AGENT_INTERVAL=$interval: no automatic run, only the inbox, agent-ask and agent-run" >> "$LOG"
+    echo "$(date -Is) AGENT_INTERVAL=$interval: no scheduled run, only the start, the inbox, agent-ask and agent-run" >> "$LOG"
 else
     echo "$(date -Is) a run every $interval s" >> "$LOG"
 fi

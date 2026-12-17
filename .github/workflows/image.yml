@@ -89,8 +89,9 @@ jobs:
             -v "$PWD/smoke/interval-off/config:/agent/config:ro" -v "$PWD/smoke/interval-off/data:/agent/data" agent:test
           sleep 10
           docker logs interval-off
-          docker exec interval-off grep -q "automatic runs are off" /agent/data/logs/agent.log
-          if docker exec interval-off grep -q "next run at\|skipped: no Claude token" /agent/data/logs/agent.log; then exit 1; fi
+          docker exec interval-off grep -q "no scheduled run" /agent/data/logs/agent.log
+          docker exec interval-off grep -q "skipped: no Claude token" /agent/data/logs/agent.log
+          if docker exec interval-off grep -q "next run at" /agent/data/logs/agent.log; then exit 1; fi
           docker rm -f interval-off
       - name: Push
         if: github.ref == 'refs/heads/main'

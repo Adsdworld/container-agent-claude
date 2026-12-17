@@ -11,23 +11,11 @@ if ! [[ "$interval" =~ ^-?[0-9]+$ ]]; then
     interval=86400
 fi
 
-# 0 or a negative interval turns the automatic runs off: no run at start and
-# none on a schedule. Only the inbox, agent-ask and agent-run start the agent.
-if [ "$interval" -le 0 ]; then
-    echo "$(date -Is) automatic runs are off (AGENT_INTERVAL=$interval)" >> "$LOG"
-    # Messages already in the inbox are newer than this: they start a run.
-    [ -e "$STARTED" ] || touch -d @0 "$STARTED"
-    run_now=0
-else
-    run_now=1
-fi
-
 while true; do
     start=$(date +%s)
-    if [ "$run_now" = 1 ]; then
-        /usr/local/bin/agent-run
-    fi
-    run_now=1
+    /usr/local/bin/agent-run
+    # With an interval of 0 or less, no run is scheduled: next stays empty and
+    # only a message in the inbox ends the wait.
     next=
     if [ "$interval" -gt 0 ]; then
         next=$((start + interval))

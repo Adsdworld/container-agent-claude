@@ -67,11 +67,10 @@ container is the way to ask it to work now. It then runs again every
 default, once a day). A run that lasts longer than the interval is followed
 immediately by the next one, and two runs never overlap.
 
-Set `AGENT_INTERVAL=0` (or a negative number) to turn the automatic runs off:
-the agent then does not run when the container starts nor on a schedule, and
-only works for a message in the inbox, a question of a script (`agent-ask`) or
-when you call `agent-run`. Messages already in the inbox when the container
-starts still start a run.
+Set `AGENT_INTERVAL=0` (or a negative number) to turn the scheduled runs off:
+the agent still runs when the container starts, then only works for a message
+in the inbox, a question of a script (`agent-ask`) or when you call
+`agent-run`.
 
 The schedule of the agent's own scripts lives in `/agent/data/crontab`. The
 agent adds lines there, through `agent-exec` so that the scripts get the
@@ -160,7 +159,7 @@ the commit of the image it runs and the version of Claude Code.
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |
 | `AGENT_MODEL`             | `sonnet`         | Model used for the runs: an exact model ID, or a Claude Code alias (`haiku`, `sonnet`, `opus`) that follows the newest model of that family. |
 | `AGENT_EFFORT`            | `medium`         | Effort level of the runs: `low`, `medium`, `high`, `xhigh` or `max`.        |
-| `AGENT_INTERVAL`          | `86400`          | Seconds between the starts of two runs. `0` (or a negative number) turns the automatic runs off: no run at start, none on a schedule; only the inbox, `agent-ask` and `agent-run` start the agent. |
+| `AGENT_INTERVAL`          | `86400`          | Seconds between the starts of two runs. `0` (or a negative number) turns the scheduled runs off: the agent still runs at start, then only works for the inbox, `agent-ask` and `agent-run`. |
 | `AGENT_ASK_MAX_DEPTH`     | `256`            | Longest chain of questions from scripts.                           |
 | `AGENT_ASK_MAX_PER_DAY`   | `24`             | Maximum number of runs started by questions in a day.              |
 | `AGENT_MAX_TURNS`         | `150`            | Maximum number of turns of one run.                                |
