@@ -1,7 +1,6 @@
 #!/bin/bash
 set -uo pipefail
 
-source /tmp/agent/agent.env
 if [ -r /agent/config/environment ]; then
     set -a
     source /agent/config/environment
@@ -56,11 +55,6 @@ if [ ! -s "$CONFIG/bible.md" ]; then
     exit 1
 fi
 
-# CLAUDE_CODE_OAUTH_TOKEN, for one token, is no longer read: only the list is.
-if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-    log "warning: CLAUDE_CODE_OAUTH_TOKEN is no longer read, set CLAUDE_CODE_OAUTH_TOKENS"
-    unset CLAUDE_CODE_OAUTH_TOKEN
-fi
 credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
 if [ -z "$credentials" ] && [ ! -s "${CLAUDE_CONFIG_DIR:-$DATA/claude}/.credentials.json" ]; then
     touch /tmp/agent/run-started
@@ -71,7 +65,7 @@ fi
 if [ -s "$CONFIG/prompt.md" ]; then
     prompt="$(cat "$CONFIG/prompt.md")"
 else
-    prompt="Start your scheduled run. Your rules are the bible in your system prompt: follow it, then stop. Your only writable directory is /agent/data: your scripts go in scripts/, your own guidelines in CLAUDE.md, which Claude Code loads at the start of every run, your state in state/. Python packages you install with pip persist in /agent/data/venv. To schedule one of your scripts, add a line to /agent/data/crontab that calls it through /usr/local/bin/agent-exec; the file is reloaded at the end of every run. Your own runs are started by the container, not by this crontab. /agent/data/scripts and /agent/data/inbox are git repositories: commit each change to your scripts with a message that says what changed and which rule or case led to it. Never rewrite or delete their history. The output of your scheduled scripts is in /agent/data/logs/scripts/<name>.log. When a script meets a case it cannot decide alone, it calls /usr/local/bin/agent-ask \"question\" and ends: that starts a run of yours with the question. Scripts never wait for your answer: you decide, then run the next script yourself."
+    prompt="Start your scheduled run. Your rules are the bible in your system prompt: follow it, then stop. Your only writable directory is /agent/data: your scripts go in scripts/, your own guidelines in CLAUDE.md, which Claude Code loads at the start of every run, your state in state/. Python packages you install with pip persist in /agent/data/venv. To schedule one of your scripts, add a line to /agent/data/crontab that calls it through /usr/local/bin/agent-exec; the file is checked and reloaded at the end of every run: an invalid crontab is ignored and the previous jobs stay in place, so check it after each change with: supercronic -test /agent/data/crontab . Your own runs are started by the container, not by this crontab. /agent/data/scripts and /agent/data/inbox are git repositories: commit each change to your scripts with a message that says what changed and which rule or case led to it. Never rewrite or delete their history. The output of your scheduled scripts is in /agent/data/logs/scripts/<name>.log. When a script meets a case it cannot decide alone, it calls /usr/local/bin/agent-ask \"question\" and ends: that starts a run of yours with the question. Scripts never wait for your answer: you decide, then run the next script yourself."
 fi
 
 if [ -n "$ask" ]; then
@@ -237,7 +231,7 @@ before="$(cron_jobs < /tmp/agent/crontab)"
 if supercronic -test "$DATA/crontab" >> "$LOG" 2>&1 && cp "$DATA/crontab" /tmp/agent/crontab.new && mv /tmp/agent/crontab.new /tmp/agent/crontab; then
     pkill -USR2 -x supercronic
     changes="$(diff --old-line-format='removed job: %L' --new-line-format='added job: %L' --unchanged-line-format='' \
-        <(printf '%s\n' "$before") <(cron_jobs < /tmp/agent/crontab))"
+        <([ -z "$before" ] || printf '%s\n' "$before") <(cron_jobs < /tmp/agent/crontab))"
     while IFS= read -r line; do
         [ -n "$line" ] && log "crontab $line"
     done <<< "$changes"

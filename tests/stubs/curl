@@ -1,0 +1,23 @@
+#!/bin/bash
+# A curl that answers the usage endpoint for tests/token-order.sh. The token
+# says what to answer: <name>_<5 hour %>_<weekly %>_<days before the weekly reset>,
+# and any other token is refused.
+out=
+header=
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -o) out=$2; shift 2 ;;
+        -H) case "$2" in @*) header=${2#@} ;; esac; shift 2 ;;
+        *) shift ;;
+    esac
+done
+token="$(sed -n 's/^Authorization: Bearer //p' "$header")"
+IFS=_ read -r _ five week days <<< "$token"
+if ! [[ "$five" =~ ^[0-9]+$ && "$week" =~ ^[0-9]+$ && "$days" =~ ^[0-9]+$ ]]; then
+    echo '{"type":"error"}' > "$out"
+    printf 403
+    exit 0
+fi
+printf '{"five_hour":{"utilization":%s},"seven_day":{"utilization":%s,"resets_at":"%s"}}' \
+    "$five" "$week" "$(date -u -d "+$days days" +%Y-%m-%dT%H:%M:%S+00:00)" > "$out"
+printf 200

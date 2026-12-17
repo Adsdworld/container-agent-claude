@@ -13,9 +13,13 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check the scripts
         run: |
-          for script in rootfs/usr/local/bin/* tests/*.sh; do bash -n "$script"; done
+          for script in rootfs/usr/local/bin/* tests/*.sh tests/stubs/*; do bash -n "$script"; done
           sudo apt-get update && sudo apt-get install -y --no-install-recommends shellcheck
-          shellcheck --exclude=SC1091 rootfs/usr/local/bin/* tests/*.sh
+          shellcheck --exclude=SC1091 rootfs/usr/local/bin/* tests/*.sh tests/stubs/*
+      - name: Check the Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
 
   smoke:
     runs-on: ubuntu-latest
@@ -34,3 +38,5 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke tests
         run: tests/smoke.sh agent:test ${{ github.sha }}
+      - name: Order of the tokens
+        run: tests/token-order.sh agent:test
