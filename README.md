@@ -243,7 +243,6 @@ has no Node.js. See [`examples/mcp.json`](examples/mcp.json). The tokens can be
 written directly in the file, which is mounted read-only, or referenced as
 `${NAME}` and set as environment variables.
 
-
 ## Run
 
 ```bash
@@ -282,7 +281,9 @@ docker exec agent agent-run
   into `/agent/data/venv` and keeps working). Claude Code itself is
   installed read-only in `/opt/claude`. `/agent/config` stays out of its reach
   as long as it is mounted read-only.
-- Files it creates in `/agent/data` belong to uid 1000 on the host.
+- Files it creates in `/agent/data` belong to uid 1000 on the host. The folder must
+  belong to uid 1000 too: if not, the container refuses to start and prints the
+  `chown -R 1000:1000` to run once. On Kubernetes the chart sets `fsGroup`.
 - Everything in the environment, including the Claude token, is readable by the
   agent and its scripts.
 
@@ -307,18 +308,6 @@ docker run -d --name agent \
 The image needs no capability, writes only in `/agent/data` and `/tmp`, and
 `--read-only` is compatible. The default seccomp and AppArmor profiles of Docker
 apply as they are; the CI runs the container with the options above.
-
-### Upgrading from a version that ran as root
-
-An existing `/agent/data` belongs to root: the container refuses to start and
-says so. Give the folder to uid 1000 once:
-
-```bash
-docker run --rm -v /srv/agent/data:/agent/data alpine chown -R 1000:1000 /agent/data
-```
-
-On Kubernetes, the chart sets `fsGroup` for you. The agent's `crontab` is
-read by `supercronic`: the usual five-field lines work, as before.
 
 ## License
 
