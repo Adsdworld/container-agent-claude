@@ -19,8 +19,8 @@ env: {}
 claude:
   tokens: []
   apiKey: ""
-  # sequential or least-used: pick a token from its usage. Empty: tokens are tried in order.
-  tokenMode: ""
+  # sequential (default), least-used or failover: how a run picks one of several tokens.
+  tokenMode: ""   # empty keeps the default of the image: sequential
 
 secretEnv: {}
 

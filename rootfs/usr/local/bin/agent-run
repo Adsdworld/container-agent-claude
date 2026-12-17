@@ -56,7 +56,12 @@ if [ ! -s "$CONFIG/bible.md" ]; then
     exit 1
 fi
 
-credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${CLAUDE_CODE_OAUTH_TOKEN:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
+# CLAUDE_CODE_OAUTH_TOKEN, for one token, is no longer read: only the list is.
+if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+    log "warning: CLAUDE_CODE_OAUTH_TOKEN is no longer read, set CLAUDE_CODE_OAUTH_TOKENS"
+    unset CLAUDE_CODE_OAUTH_TOKEN
+fi
+credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
 if [ -z "$credentials" ] && [ ! -s "${CLAUDE_CONFIG_DIR:-$DATA/claude}/.credentials.json" ]; then
     touch /tmp/agent/run-started
     log "run skipped: no Claude token, set CLAUDE_CODE_OAUTH_TOKENS or ANTHROPIC_API_KEY"
@@ -96,10 +101,10 @@ if [ -s "$CONFIG/mcp.json" ]; then
 fi
 
 # Subscription tokens: CLAUDE_CODE_OAUTH_TOKENS (comma, space or newline
-# separated) and/or CLAUDE_CODE_OAUTH_TOKEN. A token that hits its usage limit is
+# separated). A token that hits its usage limit is
 # put aside for AGENT_TOKEN_COOLDOWN seconds and the run continues with the next.
 tokens=()
-for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' ') ${CLAUDE_CODE_OAUTH_TOKEN:-}; do
+for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' '); do
     [[ " ${tokens[*]:-} " == *" $token "* ]] || tokens+=("$token")
 done
 
@@ -117,12 +122,12 @@ hit_limit() {
         && tail -n 5 "$1" | grep -qiE 'usage limit|limit reached|hit your limit|rate_limit|rate limit|out of (extra )?usage'
 }
 
-mode="${AGENT_TOKEN_MODE:-}"
+mode="${AGENT_TOKEN_MODE:-sequential}"
 case "$mode" in
-    "" | sequential | least-used) ;;
+    failover | sequential | least-used) ;;
     *)
-        log "warning: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used, ignored"
-        mode=""
+        log "warning: AGENT_TOKEN_MODE=$mode is not sequential, least-used nor failover, using sequential"
+        mode=sequential
         ;;
 esac
 
@@ -149,7 +154,7 @@ token_usage() {
 }
 
 ordered=()
-if [ -n "$mode" ] && [ "${#tokens[@]}" -gt 1 ]; then
+if [ "$mode" != failover ] && [ "${#tokens[@]}" -gt 1 ]; then
     # The tokens that are neither at their 5 hour limit nor at their weekly
     # limit, in the order of the list (sequential) or the least used of the week first.
     usable=()
