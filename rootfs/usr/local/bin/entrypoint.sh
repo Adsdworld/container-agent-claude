@@ -30,8 +30,6 @@ done
 if [ ! -e "$SCHEDULE" ]; then
     echo '# Jobs of the agent, called through /usr/local/bin/agent-exec' > "$SCHEDULE"
 fi
-# Runs of the agent are no longer scheduled by cron: drop the old line.
-sed -i '\|/usr/local/bin/agent-run|d' "$SCHEDULE"
 if supercronic -test "$SCHEDULE" >> "$LOG" 2>&1; then
     cp "$SCHEDULE" /tmp/agent/crontab
 else

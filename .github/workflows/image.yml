@@ -67,12 +67,10 @@ jobs:
           '
           mkdir -p smoke/config smoke/data
           chmod 777 smoke/data
-          echo '5 3 * * * /usr/local/bin/agent-run' > smoke/data/crontab
           docker run -d --name smoke -e AGENT_INTERVAL=3600 \
             -v "$PWD/smoke/config:/agent/config:ro" -v "$PWD/smoke/data:/agent/data" agent:test
           sleep 10
           docker logs smoke
-          if docker exec smoke grep -q agent-run /tmp/agent/crontab; then exit 1; fi
           docker exec smoke git -C /agent/data/scripts status --short
           docker exec smoke git -C /agent/data/inbox status --short
           docker exec smoke grep -q "image ${{ github.sha }}" /agent/data/logs/agent.log
