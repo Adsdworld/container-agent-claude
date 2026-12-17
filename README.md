@@ -203,6 +203,34 @@ that Anthropic does not document: it can change or refuse a token without
 notice, which is why a token that cannot be read is ignored rather than
 guessed.
 
+#### Creating tokens whose usage can be read
+
+A token created by `claude setup-token` has the scope `user:inference` only. The
+usage endpoint needs `user:profile` too and answers `403 permission_error`, so
+with such tokens `AGENT_TOKEN_MODE` ignores every token and the run is skipped.
+Ask for both scopes when you create them:
+
+1. Run `claude setup-token`; it prints an authorization URL.
+2. In that URL, replace `scope=user%3Ainference` by
+   `scope=user%3Ainference%20user%3Aprofile`. Change nothing else, and keep the
+   terminal open: it holds the secret needed to finish.
+3. Open the changed URL, approve, and paste the code it gives back into
+   `claude setup-token`.
+4. Check the token, with it in an environment variable so that it is not typed
+   in a command:
+
+```bash
+curl -s https://api.anthropic.com/api/oauth/usage \
+  -H "Authorization: Bearer $TOKEN" -H "anthropic-beta: oauth-2025-04-20"
+```
+
+The answer holds `five_hour` and `seven_day`, each with a `utilization`.
+
+This is not documented by Anthropic, who could change or refuse it without
+notice (see [anthropics/claude-code#22450](https://github.com/anthropics/claude-code/issues/22450)).
+Such a token can also read the profile of the account, which a token from
+`claude setup-token` alone cannot, and the agent can read every token it is given.
+
 ### MCP servers
 
 `mcp.json` uses Claude Code's format. Declare remote servers with
