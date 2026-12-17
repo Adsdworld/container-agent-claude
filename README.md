@@ -142,8 +142,8 @@ docker exec agent git -C /agent/data/scripts revert <commit>
 ```
 
 `crontab` and `CLAUDE.md` are not in either repository; the cron jobs added
-and removed are in the scripts' commits and in `agent.log`. The agent runs as
-root and can rewrite this history: it shows what happened, it is not a proof.
+and removed are in the scripts' commits and in `agent.log`. The agent owns these
+folders and can rewrite this history: it shows what happened, it is not a proof.
 
 The first line the container writes to `agent.log` and to its own output gives
 the commit of the image it runs and the version of Claude Code.
