@@ -132,7 +132,7 @@ jobs:
           sleep 15
           docker logs token-mode
           docker exec token-mode grep -q "usage unreadable, ignored" /agent/data/logs/agent.log
-          docker exec token-mode grep -q "run skipped: no token is usable with AGENT_TOKEN_MODE=sequential" /agent/data/logs/agent.log
+          docker exec token-mode grep -q "run skipped: no token is usable with AGENT_TOKEN_MODE=smart" /agent/data/logs/agent.log
           if docker exec token-mode grep -q "fake-" /agent/data/logs/agent.log; then exit 1; fi
           docker rm -f token-mode
           mkdir -p smoke/singular/config smoke/singular/data

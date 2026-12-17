@@ -115,20 +115,21 @@ hit_limit() {
         && tail -n 5 "$1" | grep -qiE 'usage limit|limit reached|hit your limit|rate_limit|rate limit|out of (extra )?usage'
 }
 
-mode="${AGENT_TOKEN_MODE:-sequential}"
+mode="${AGENT_TOKEN_MODE:-smart}"
 case "$mode" in
-    sequential | least-used) ;;
+    smart | sequential | least-used) ;;
     *)
         touch /tmp/agent/run-started
-        log "run skipped: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used"
+        log "run skipped: AGENT_TOKEN_MODE=$mode is not smart, sequential nor least-used"
         exit 0
         ;;
 esac
 
-# Prints "<5 hour %> <weekly %>" for a token, or logs why it cannot and fails.
+# Prints "<5 hour %> <weekly %> <epoch of the weekly reset>" for a token, or logs
+# why it cannot and fails. A weekly reset that is unknown counts as the farthest.
 # The token goes in a header read from a pipe, never on a command line.
 token_usage() {
-    local body code five week
+    local body code five week reset
     body="$(mktemp)"
     code="$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' \
         -H @<(printf 'Authorization: Bearer %s\n' "$1") -H 'anthropic-beta: oauth-2025-04-20' \
@@ -138,29 +139,36 @@ token_usage() {
         rm -f "$body"
         return 1
     fi
-    read -r five week < <(jq -r '[(.five_hour.utilization // 0), (.seven_day.utilization // 0)] | map(floor) | @tsv' "$body" 2>/dev/null)
+    read -r five week reset < <(jq -r '[(.five_hour.utilization // 0 | floor), (.seven_day.utilization // 0 | floor), (.seven_day.resets_at // "-")] | @tsv' "$body" 2>/dev/null)
     rm -f "$body"
     if ! [[ "${five:-}" =~ ^[0-9]+$ && "${week:-}" =~ ^[0-9]+$ ]]; then
         log "token $(fingerprint "$1"): usage unreadable, ignored (unexpected answer)"
         return 1
     fi
-    echo "$five $week"
+    if [ "${reset:--}" = - ]; then reset=9999999999; else reset="$(date -d "$reset" +%s 2>/dev/null || echo 9999999999)"; fi
+    echo "$five $week $reset"
 }
 
 ordered=()
 if [ "${#tokens[@]}" -gt 1 ]; then
     # The tokens that are neither at their 5 hour limit nor at their weekly
-    # limit, in the order of the list (sequential) or the least used of the week first.
+    # limit, in the order of the list (sequential), the one whose weekly usage
+    # resets first (smart), or the least used of the week first (least-used).
     usable=()
     unreadable=0
     for token in "${tokens[@]}"; do
         if usage="$(token_usage "$token")"; then
-            read -r five week <<< "$usage"
-            if [ "$five" -ge 100 ] || [ "$week" -ge 100 ]; then
-                log "token $(fingerprint "$token"): 5 h $five %, week $week %, at its limit, not used"
+            read -r five week reset <<< "$usage"
+            if [ "$reset" -lt 9999999999 ]; then
+                resets="resets $(date -d "@$reset" '+%F %H:%M')"
             else
-                log "token $(fingerprint "$token"): 5 h $five %, week $week %"
-                usable+=("$week $token")
+                resets="reset unknown"
+            fi
+            if [ "$five" -ge 100 ] || [ "$week" -ge 100 ]; then
+                log "token $(fingerprint "$token"): 5 h $five %, week $week %, $resets, at its limit, not used"
+            else
+                log "token $(fingerprint "$token"): 5 h $five %, week $week %, $resets"
+                usable+=("$reset $week $token")
             fi
         else
             unreadable=$((unreadable + 1))
@@ -171,11 +179,12 @@ if [ "${#tokens[@]}" -gt 1 ]; then
         log "run skipped: no token is usable with AGENT_TOKEN_MODE=$mode (${unreadable} unreadable, ${#tokens[@]} in all)"
         exit 0
     fi
-    if [ "$mode" = least-used ]; then
-        mapfile -t usable < <(printf '%s\n' "${usable[@]}" | sort -n -s -k1,1)
-    fi
+    case "$mode" in
+        smart) mapfile -t usable < <(printf '%s\n' "${usable[@]}" | sort -n -s -k1,1) ;;
+        least-used) mapfile -t usable < <(printf '%s\n' "${usable[@]}" | sort -n -s -k2,2) ;;
+    esac
     for entry in "${usable[@]}"; do
-        ordered+=("${entry#* }")
+        ordered+=("${entry##* }")
     done
     log "AGENT_TOKEN_MODE=$mode: token $(fingerprint "${ordered[0]}") first, ${#ordered[@]} usable of ${#tokens[@]}"
 elif [ "${#tokens[@]}" -eq 1 ]; then
