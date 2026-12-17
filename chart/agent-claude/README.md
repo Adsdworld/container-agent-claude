@@ -29,6 +29,7 @@ changes with the content (a hash suffix) to get the same effect.
 | `env` | `{}` | Other plain variables |
 | `claude.tokens` | `[]` | Claude subscription tokens, as many as the instance has |
 | `claude.apiKey` | | An API key instead of tokens |
+| `claude.tokenMode` | | `AGENT_TOKEN_MODE`: `sequential` or `least-used` to pick a token from its usage; empty tries them in order |
 | `secretEnv` | `{}` | Other variables that are secrets |
 | `config.files` | `{}` | `bible.md` (required), `mcp.json`, `prompt.md`, `environment` |
 | `config.existingConfigMap` | | A ConfigMap that already holds those files |

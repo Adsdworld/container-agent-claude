@@ -125,6 +125,18 @@ jobs:
           docker exec interval-off grep -q "skipped: no Claude token" /agent/data/logs/agent.log
           if docker exec interval-off grep -q "next run at" /agent/data/logs/agent.log; then exit 1; fi
           docker rm -f interval-off
+          mkdir -p smoke/token-mode/config smoke/token-mode/data
+          chmod 777 smoke/token-mode/data
+          echo "Do nothing." > smoke/token-mode/config/bible.md
+          docker run -d --name token-mode -e AGENT_INTERVAL=0 -e AGENT_TOKEN_MODE=sequential \
+            -e CLAUDE_CODE_OAUTH_TOKENS=fake-one,fake-two \
+            -v "$PWD/smoke/token-mode/config:/agent/config:ro" -v "$PWD/smoke/token-mode/data:/agent/data" agent:test
+          sleep 15
+          docker logs token-mode
+          docker exec token-mode grep -q "usage unreadable, ignored" /agent/data/logs/agent.log
+          docker exec token-mode grep -q "run skipped: no token is usable with AGENT_TOKEN_MODE=sequential" /agent/data/logs/agent.log
+          if docker exec token-mode grep -q "fake-" /agent/data/logs/agent.log; then exit 1; fi
+          docker rm -f token-mode
       - name: Push
         if: github.ref == 'refs/heads/main'
         uses: docker/build-push-action@v7

@@ -19,6 +19,8 @@ env: {}
 claude:
   tokens: []
   apiKey: ""
+  # sequential or least-used: pick a token from its usage. Empty: tokens are tried in order.
+  tokenMode: ""
 
 secretEnv: {}
 

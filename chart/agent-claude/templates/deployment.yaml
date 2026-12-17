@@ -134,6 +134,10 @@ spec:
           env:
             - name: TZ
               value: {{ .Values.timezone | quote }}
+            {{- if .Values.claude.tokenMode }}
+            - name: AGENT_TOKEN_MODE
+              value: {{ .Values.claude.tokenMode | quote }}
+            {{- end }}
             - name: AGENT_MODEL
               value: {{ .Values.model | quote }}
             - name: AGENT_EFFORT
