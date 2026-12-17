@@ -4,6 +4,8 @@ ARG CLAUDE_VERSION=stable
 ARG SUPERCRONIC_VERSION=v0.2.52
 ARG SUPERCRONIC_SHA256=e618162b8c48b42027460defcfebf68349011c99c65e263a9965623a035be48f
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
         ca-certificates curl wget jq git unzip sqlite3 \
