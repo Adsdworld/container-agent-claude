@@ -45,7 +45,7 @@ RUN chmod 755 /usr/local/bin/entrypoint.sh /usr/local/bin/agent-run /usr/local/b
 ARG IMAGE_VERSION=unknown
 ENV AGENT_IMAGE_VERSION=$IMAGE_VERSION
 
-USER agent
+USER 1000:1000
 VOLUME ["/agent/config", "/agent/data"]
 WORKDIR /agent/data
 ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]
