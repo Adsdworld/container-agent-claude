@@ -1,0 +1,23 @@
+# The same agent, with every protection the image supports.
+# The data folder must belong to uid 1000 (chown -R 1000:1000 once).
+services:
+  agent:
+    image: ghcr.io/adsdworld/container-agent-claude:latest
+    restart: unless-stopped
+    pull_policy: always
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Paris
+      CLAUDE_CODE_OAUTH_TOKEN: "<token from `claude setup-token`>"
+      AGENT_MODEL: sonnet
+      AGENT_INTERVAL: "86400"
+    volumes:
+      - /mnt/docker/agents/jarvis/config:/agent/config:ro
+      - /mnt/docker/agents/jarvis/data:/agent/data

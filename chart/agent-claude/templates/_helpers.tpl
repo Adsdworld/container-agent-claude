@@ -37,3 +37,15 @@ app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
 {{- define "agent-claude.browserName" -}}
 {{- printf "%s-browser" (include "agent-claude.name" .) -}}
 {{- end -}}
+
+{{/* Security context of the containers that run the agent image: no root, no capability. */}}
+{{- define "agent-claude.agentSecurityContext" -}}
+runAsNonRoot: true
+runAsUser: {{ .Values.securityContext.runAsUser }}
+runAsGroup: {{ .Values.securityContext.runAsGroup }}
+allowPrivilegeEscalation: false
+readOnlyRootFilesystem: {{ .Values.securityContext.readOnlyRootFilesystem }}
+capabilities:
+  drop:
+    - ALL
+{{- end }}

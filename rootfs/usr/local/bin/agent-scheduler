@@ -3,7 +3,7 @@ set -uo pipefail
 
 LOG=/agent/data/logs/agent.log
 INBOX=/agent/data/inbox
-STARTED=/run/agent-run-started
+STARTED=/tmp/agent/run-started
 interval="${AGENT_INTERVAL:-86400}"
 skip_start="${AGENT_SKIP_START_RUN:-0}"
 

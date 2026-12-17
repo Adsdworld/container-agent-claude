@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 
-source /run/agent.env
+source /tmp/agent/agent.env
 if [ -r /agent/config/environment ]; then
     set -a
     source /agent/config/environment

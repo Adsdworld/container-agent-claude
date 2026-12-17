@@ -20,6 +20,9 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
     spec:
+      securityContext:
+        fsGroup: {{ .Values.securityContext.runAsGroup }}
+        fsGroupChangePolicy: OnRootMismatch
       initContainers:
         {{- if .Values.firewall.enabled }}
         - name: firewall
@@ -50,6 +53,8 @@ spec:
         - name: config
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "agent-claude.agentSecurityContext" . | nindent 12 }}
           command:
             - sh
             - -c
@@ -70,6 +75,8 @@ spec:
         {{- if .Values.backup.enabled }}
         - name: restore
           image: {{ .Values.backup.image }}
+          securityContext:
+            runAsUser: 0
           env:
             - name: MODE
               value: restore
@@ -100,6 +107,8 @@ spec:
         - name: data-ready
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "agent-claude.agentSecurityContext" . | nindent 12 }}
           command: [sh, -c, "mkdir -p /agent/data/.ready && : > /agent/data/.ready/.git"]
           volumeMounts:
             - name: data
@@ -109,6 +118,8 @@ spec:
         - name: wait-browser
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "agent-claude.agentSecurityContext" . | nindent 12 }}
           command:
             - sh
             - -c
@@ -118,6 +129,8 @@ spec:
         - name: agent
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "agent-claude.agentSecurityContext" . | nindent 12 }}
           env:
             - name: TZ
               value: {{ .Values.timezone | quote }}
@@ -148,6 +161,8 @@ spec:
               readOnly: true
             - name: data
               mountPath: /agent/data
+            - name: tmp
+              mountPath: /tmp
         {{- if .Values.backup.enabled }}
         - name: backup
           image: {{ .Values.backup.image }}
@@ -178,6 +193,8 @@ spec:
               readOnly: true
         {{- end }}
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: config-source
           configMap:
             name: {{ include "agent-claude.configName" . }}

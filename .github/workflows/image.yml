@@ -57,15 +57,22 @@ jobs:
             claude --version
             python3 --version
             python3 -c "import requests, yaml"
-            test "$(id -u)" = 0
+            test "$(id -u)" = 1000
+            test "$(id -un)" = agent
+            ! touch /etc/x 2>/dev/null
+            ! touch /usr/local/bin/x 2>/dev/null
+            ! touch /root/x 2>/dev/null
+            touch /agent/data/x && rm /agent/data/x
+            supercronic -version
           '
           mkdir -p smoke/config smoke/data
+          chmod 777 smoke/data
           echo '5 3 * * * /usr/local/bin/agent-run' > smoke/data/crontab
           docker run -d --name smoke -e AGENT_INTERVAL=3600 \
             -v "$PWD/smoke/config:/agent/config:ro" -v "$PWD/smoke/data:/agent/data" agent:test
           sleep 10
           docker logs smoke
-          if docker exec smoke crontab -l | grep -q agent-run; then exit 1; fi
+          if docker exec smoke grep -q agent-run /tmp/agent/crontab; then exit 1; fi
           docker exec smoke git -C /agent/data/scripts status --short
           docker exec smoke git -C /agent/data/inbox status --short
           docker exec smoke grep -q "image ${{ github.sha }}" /agent/data/logs/agent.log
@@ -75,6 +82,7 @@ jobs:
           docker exec smoke grep -q 'bible.md is missing or empty' /agent/data/logs/agent.log
           docker rm -f smoke
           mkdir -p smoke/no-token/config smoke/no-token/data
+          chmod 777 smoke/no-token/data
           echo 'Do nothing.' > smoke/no-token/config/bible.md
           docker run -d --name no-token -e AGENT_INTERVAL=3600 \
             -v "$PWD/smoke/no-token/config:/agent/config:ro" -v "$PWD/smoke/no-token/data:/agent/data" agent:test
@@ -83,6 +91,22 @@ jobs:
           docker exec no-token grep -q 'run skipped: no Claude token' /agent/data/logs/agent.log
           docker exec no-token grep -q 'next run at' /agent/data/logs/agent.log
           docker rm -f no-token
+          mkdir -p smoke/hardened/config smoke/hardened/data smoke/rootowned/config smoke/rootowned/data
+          echo 'Do nothing.' > smoke/hardened/config/bible.md
+          sudo chown 1000:1000 smoke/hardened/data
+          docker run -d --name hardened -e AGENT_INTERVAL=3600 \
+            --user 1000:1000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD/smoke/hardened/config:/agent/config:ro" -v "$PWD/smoke/hardened/data:/agent/data" agent:test
+          sleep 10
+          docker logs hardened
+          docker exec hardened grep -q 'next run at' /agent/data/logs/agent.log
+          docker exec hardened pgrep -x supercronic
+          docker exec hardened bash -c '! touch /etc/x 2>/dev/null && touch /agent/data/x'
+          docker rm -f hardened
+          sudo chown root:root smoke/rootowned/data
+          sudo chmod 755 smoke/rootowned/data
+          if docker run --rm -v "$PWD/smoke/rootowned/config:/agent/config:ro" -v "$PWD/smoke/rootowned/data:/agent/data" agent:test 2>err.txt; then exit 1; fi
+          grep -q 'chown -R 1000:1000' err.txt
           docker run -d --name skip-start -e AGENT_INTERVAL=3600 -e AGENT_SKIP_START_RUN=1 \
             -v "$PWD/smoke/no-token/config:/agent/config:ro" -v "$PWD/smoke/no-token/data:/agent/data" agent:test
           sleep 10
@@ -91,6 +115,7 @@ jobs:
           docker exec skip-start grep -q "next run at" /agent/data/logs/agent.log
           docker rm -f skip-start
           mkdir -p smoke/interval-off/config smoke/interval-off/data
+          chmod 777 smoke/interval-off/data
           echo "Do nothing." > smoke/interval-off/config/bible.md
           docker run -d --name interval-off -e AGENT_INTERVAL=0 \
             -v "$PWD/smoke/interval-off/config:/agent/config:ro" -v "$PWD/smoke/interval-off/data:/agent/data" agent:test

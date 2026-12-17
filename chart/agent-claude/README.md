@@ -37,6 +37,8 @@ changes with the content (a hash suffix) to get the same effect.
 | `backup.remoteUrl`, `backup.remoteUser`, `backup.token` | | Where to push, the user name sent with the token, the token |
 | `backup.branch` | `<agent>/<instance>` | Branch owned by this instance |
 | `backup.interval`, `backup.image` | `300`, `ghcr.io/adsdworld/container-backup:latest` | Seconds between copies, image |
+| `securityContext.runAsUser`, `securityContext.runAsGroup`, `securityContext.readOnlyRootFilesystem` | `1000`, `1000`, `false` | The agent runs as this user with no capability and no privilege escalation; the data volume is given to its group (`fsGroup`). `readOnlyRootFilesystem: true` works: `/tmp` is a volume |
+| `backup.restoreOwner` | `1000:1000` | Owner of the data a restore writes; must match `securityContext` |
 | `resources` | `{}` | Requests and limits of the agent |
 
 A release needs a `bible.md` in `config.files` or a `config.existingConfigMap`; otherwise rendering fails with
