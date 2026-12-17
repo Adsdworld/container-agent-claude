@@ -155,7 +155,7 @@ the commit of the image it runs and the version of Claude Code.
 | Variable                  | Default          | Description                                                        |
 | ------------------------- | ---------------- | ------------------------------------------------------------------ |
 | `CLAUDE_CODE_OAUTH_TOKENS` | none            | Tokens of your Claude subscriptions, created with `claude setup-token`: one, or several separated by commas, spaces or newlines. Without it nor `ANTHROPIC_API_KEY`, the container starts and every run is skipped. When one hits its usage limit (the 5-hour window), the run continues with the next. |
-| `AGENT_TOKEN_MODE`        | `sequential`     | How a run picks one of several tokens by reading their usage: `sequential` or `least-used`. See [Several Claude tokens](#several-claude-tokens). |
+| `AGENT_TOKEN_MODE`        | `smart`          | How a run picks one of several tokens by reading their usage: `smart`, `sequential` or `least-used`. See [Several Claude tokens](#several-claude-tokens). |
 | `ANTHROPIC_API_KEY`       | none             | API key, billed per use, instead of the subscription token.        |
 | `AGENT_MODEL`             | `sonnet`         | Model used for the runs: an exact model ID, or a Claude Code alias (`haiku`, `sonnet`, `opus`) that follows the newest model of that family. |
 | `AGENT_EFFORT`            | `medium`         | Effort level of the runs: `low`, `medium`, `high`, `xhigh` or `max`.        |
@@ -185,7 +185,10 @@ Each run reads the usage of the tokens before it starts and picks one from it
 (`AGENT_TOKEN_MODE`). A token whose 5-hour usage or weekly usage is at 100 % is
 never picked.
 
-- `sequential` (the default): the first token of the list that is under both
+- `smart` (the default): the token whose weekly usage resets first, so that the
+  usage of a week that is about to be lost is spent before the others. A token
+  whose reset date is unknown comes last; on a tie, the first of the list.
+- `sequential`: the first token of the list that is under both
   limits. A token is used until it is exhausted, then the next one.
 - `least-used`: among the tokens under their 5-hour limit, the one with the
   lowest weekly usage; on a tie, the first of the list.
@@ -194,20 +197,23 @@ never picked.
 and never the token itself, then the one used first. If Claude still answers
 with a usage limit, the run starts over from its prompt with the next usable
 token; the work already done stays on disk. If every token is exhausted, the
-run ends with the last error. A token whose usage cannot be read is logged with
-the reason and ignored; when no token is usable, the run is skipped. With a
+run ends with the last error. A token whose usage cannot be read is still used,
+after the tokens that can be read, and `agent.log` says how to read it; the run is
+skipped only when every token is at a limit. With a
 single token the mode does nothing.
 
 The usage comes from `https://api.anthropic.com/api/oauth/usage`, an endpoint
 that Anthropic does not document: it can change or refuse a token without
-notice, which is why a token that cannot be read is ignored rather than
-guessed.
+notice, which is why a token that cannot be read is still used rather than
+refused.
 
 #### Creating tokens whose usage can be read
 
 A token created by `claude setup-token` has the scope `user:inference` only. The
 usage endpoint needs `user:profile` too and answers `403 permission_error`, so
-with such tokens `AGENT_TOKEN_MODE` ignores every token and the run is skipped.
+with such tokens the usage cannot be read: they are still used, in the order of
+the list and after the tokens that can be read, so `smart` and `least-used` have
+nothing to choose from.
 Ask for both scopes when you create them:
 
 1. Run `claude setup-token`; it prints an authorization URL.
