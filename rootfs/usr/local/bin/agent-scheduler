@@ -14,8 +14,7 @@ fi
 while true; do
     start=$(date +%s)
     /usr/local/bin/agent-run
-    # With an interval of 0 or less, no run is scheduled: next stays empty and
-    # only a message in the inbox ends the wait.
+    # With an interval of 0 or less, no run is scheduled.
     next=
     if [ "$interval" -gt 0 ]; then
         next=$((start + interval))
