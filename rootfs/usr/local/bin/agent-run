@@ -101,21 +101,14 @@ if [ -s "$CONFIG/mcp.json" ]; then
 fi
 
 # Subscription tokens: CLAUDE_CODE_OAUTH_TOKENS (comma, space or newline
-# separated). A token that hits its usage limit is
-# put aside for AGENT_TOKEN_COOLDOWN seconds and the run continues with the next.
+# separated). A token that hits its usage limit is passed over: the run
+# continues with the next one.
 tokens=()
 for token in $(printf '%s' "${CLAUDE_CODE_OAUTH_TOKENS:-}" | tr ',' ' '); do
     [[ " ${tokens[*]:-} " == *" $token "* ]] || tokens+=("$token")
 done
 
-LIMITS="$DATA/state/token-limits"   # "<token fingerprint> <epoch of the limit>"
-touch "$LIMITS"
 fingerprint() { printf '%s' "$1" | sha256sum | cut -c1-12; }
-limited_at() { awk -v f="$(fingerprint "$1")" '$1 == f { t = $2 } END { print t + 0 }' "$LIMITS"; }
-mark_limited() {
-    { grep -v "^$(fingerprint "$1") " "$LIMITS"; echo "$(fingerprint "$1") $(date +%s)"; } > "$LIMITS.tmp"
-    mv "$LIMITS.tmp" "$LIMITS"
-}
 # True when the attempt ended on a usage or rate limit error.
 hit_limit() {
     tail -n 5 "$1" | grep -q '"is_error":[[:space:]]*true' \
@@ -124,9 +117,9 @@ hit_limit() {
 
 mode="${AGENT_TOKEN_MODE:-sequential}"
 case "$mode" in
-    failover | sequential | least-used) ;;
+    sequential | least-used) ;;
     *)
-        log "warning: AGENT_TOKEN_MODE=$mode is not sequential, least-used nor failover, using sequential"
+        log "warning: AGENT_TOKEN_MODE=$mode is neither sequential nor least-used, using sequential"
         mode=sequential
         ;;
 esac
@@ -154,7 +147,7 @@ token_usage() {
 }
 
 ordered=()
-if [ "$mode" != failover ] && [ "${#tokens[@]}" -gt 1 ]; then
+if [ "${#tokens[@]}" -gt 1 ]; then
     # The tokens that are neither at their 5 hour limit nor at their weekly
     # limit, in the order of the list (sequential) or the least used of the week first.
     usable=()
@@ -184,20 +177,8 @@ if [ "$mode" != failover ] && [ "${#tokens[@]}" -gt 1 ]; then
         ordered+=("${entry#* }")
     done
     log "AGENT_TOKEN_MODE=$mode: token $(fingerprint "${ordered[0]}") first, ${#ordered[@]} usable of ${#tokens[@]}"
-elif [ "${#tokens[@]}" -gt 0 ]; then
-    # Tokens whose limit is the oldest (or never hit) come first.
-    cooldown="${AGENT_TOKEN_COOLDOWN:-18000}"
-    now=$(date +%s)
-    fresh=()
-    resting=()
-    for token in "${tokens[@]}"; do
-        if [ $((now - $(limited_at "$token"))) -ge "$cooldown" ]; then
-            fresh+=("$token")
-        else
-            resting+=("$token")
-        fi
-    done
-    ordered=("${fresh[@]}" "${resting[@]}")
+elif [ "${#tokens[@]}" -eq 1 ]; then
+    ordered=("${tokens[0]}")
 else
     ordered=("")
 fi
@@ -223,7 +204,6 @@ for token in "${ordered[@]}"; do
     status=$?
     cat "$attempt" >> "$TRANSCRIPT"
     if [ -n "$token" ] && hit_limit "$attempt"; then
-        mark_limited "$token"
         log "token $(fingerprint "$token") (#$position of ${#ordered[@]}) hit its usage limit, $([ "$position" -lt "${#ordered[@]}" ] && echo "trying the next one" || echo "no token left")"
         continue
     fi
