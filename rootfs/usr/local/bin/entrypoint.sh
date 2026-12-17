@@ -3,7 +3,6 @@ set -euo pipefail
 
 CONFIG=/agent/config
 DATA=/agent/data
-ENV_FILE=/tmp/agent/agent.env
 SCHEDULE="$DATA/crontab"
 LOG="$DATA/logs/agent.log"
 
@@ -19,14 +18,6 @@ if [ ! -x "$DATA/venv/bin/python" ]; then
     python3 -m venv --system-site-packages "$DATA/venv"
 fi
 
-install -m 600 /dev/null "$ENV_FILE"
-for name in $(compgen -e); do
-    case "$name" in
-        HOME | PWD | OLDPWD | SHLVL | _ | HOSTNAME | TERM) continue ;;
-    esac
-    printf 'export %s=%q\n' "$name" "${!name}" >> "$ENV_FILE"
-done
-
 if [ ! -e "$SCHEDULE" ]; then
     echo '# Jobs of the agent, called through /usr/local/bin/agent-exec' > "$SCHEDULE"
 fi
@@ -35,12 +26,6 @@ if supercronic -test "$SCHEDULE" >> "$LOG" 2>&1; then
 else
     echo "$(date -Is) warning: $SCHEDULE is invalid, no job scheduled" >> "$LOG"
     echo '# no job' > /tmp/agent/crontab
-fi
-
-# guidelines.md, appended to the system prompt before, became CLAUDE.md.
-if [ -s "$DATA/guidelines.md" ]; then
-    cat "$DATA/guidelines.md" >> "$DATA/CLAUDE.md"
-    rm "$DATA/guidelines.md"
 fi
 
 # Each of these folders has its own git history.

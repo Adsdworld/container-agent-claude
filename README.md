@@ -46,9 +46,7 @@ below and how a run goes. [`examples/prompt.md`](examples/prompt.md) is one to
 copy into `/agent/config/prompt.md`; it leaves the rules to the bible.
 
 The bible is the system prompt; `CLAUDE.md` is only the agent's notes, which
-Claude Code reads as context. When they disagree, the bible wins. A
-`guidelines.md` left by an earlier version of the image is moved into
-`CLAUDE.md` when the container starts.
+Claude Code reads as context. When they disagree, the bible wins.
 
 ### The bible
 
@@ -178,8 +176,7 @@ definition.
 ### Several Claude tokens
 
 Give `CLAUDE_CODE_OAUTH_TOKENS` a list of tokens, each created with
-`claude setup-token`. `CLAUDE_CODE_OAUTH_TOKEN`, for a single token, is no
-longer read: put the token in `CLAUDE_CODE_OAUTH_TOKENS`.
+`claude setup-token`, separated by commas.
 
 Each run reads the usage of the tokens before it starts and picks one from it
 (`AGENT_TOKEN_MODE`). A token whose 5-hour usage or weekly usage is at 100 % is

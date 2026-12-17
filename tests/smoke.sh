@@ -93,9 +93,12 @@ has token-mode 'AGENT_TOKEN_MODE=smart: token .* first, 2 usable of 2, 2 of them
 has token-mode 'run started'
 hasnt token-mode 'fake-'
 
-echo '== CLAUDE_CODE_OAUTH_TOKEN is no longer read'
-start singular -e AGENT_INTERVAL=0 -e CLAUDE_CODE_OAUTH_TOKEN=fake-one
-has singular 'CLAUDE_CODE_OAUTH_TOKEN is no longer read'
-has singular 'run skipped: no Claude token'
+echo '== jobs of the crontab get the environment of the container and of config/environment'
+mkdir -p "$dir/jobs/config" "$dir/jobs/data"
+echo 'FROM_CONFIG=from-the-config-file' > "$dir/jobs/config/environment"
+echo '@every 2s /usr/local/bin/agent-exec printenv AGENT_MODEL FROM_CONFIG' > "$dir/jobs/data/crontab"
+WAIT=8 start jobs -e AGENT_MODEL=from-the-container
+docker exec jobs grep -q from-the-container /agent/data/logs/scripts/printenv.log
+docker exec jobs grep -q from-the-config-file /agent/data/logs/scripts/printenv.log
 
 echo 'All smoke tests passed'

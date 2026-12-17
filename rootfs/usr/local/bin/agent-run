@@ -1,7 +1,6 @@
 #!/bin/bash
 set -uo pipefail
 
-source /tmp/agent/agent.env
 if [ -r /agent/config/environment ]; then
     set -a
     source /agent/config/environment
@@ -56,11 +55,6 @@ if [ ! -s "$CONFIG/bible.md" ]; then
     exit 1
 fi
 
-# CLAUDE_CODE_OAUTH_TOKEN, for one token, is no longer read: only the list is.
-if [ -n "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
-    log "warning: CLAUDE_CODE_OAUTH_TOKEN is no longer read, set CLAUDE_CODE_OAUTH_TOKENS"
-    unset CLAUDE_CODE_OAUTH_TOKEN
-fi
 credentials="${CLAUDE_CODE_OAUTH_TOKENS:-}${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}${CLAUDE_CODE_USE_BEDROCK:-}${CLAUDE_CODE_USE_VERTEX:-}"
 if [ -z "$credentials" ] && [ ! -s "${CLAUDE_CONFIG_DIR:-$DATA/claude}/.credentials.json" ]; then
     touch /tmp/agent/run-started
