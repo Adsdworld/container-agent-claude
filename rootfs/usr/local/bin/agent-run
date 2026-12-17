@@ -135,14 +135,14 @@ token_usage() {
         -H @<(printf 'Authorization: Bearer %s\n' "$1") -H 'anthropic-beta: oauth-2025-04-20' \
         https://api.anthropic.com/api/oauth/usage 2>&1)" || true
     if [ "$code" != 200 ]; then
-        log "token $(fingerprint "$1"): usage unreadable, ignored (HTTP ${code:0:200}: $(head -c 200 "$body" | tr '\n' ' '))"
+        log "token $(fingerprint "$1"): usage unreadable (HTTP ${code:0:200}: $(head -c 200 "$body" | tr '\n' ' '))"
         rm -f "$body"
         return 1
     fi
     read -r five week reset < <(jq -r '[(.five_hour.utilization // 0 | floor), (.seven_day.utilization // 0 | floor), (.seven_day.resets_at // "-")] | @tsv' "$body" 2>/dev/null)
     rm -f "$body"
     if ! [[ "${five:-}" =~ ^[0-9]+$ && "${week:-}" =~ ^[0-9]+$ ]]; then
-        log "token $(fingerprint "$1"): usage unreadable, ignored (unexpected answer)"
+        log "token $(fingerprint "$1"): usage unreadable (unexpected answer)"
         return 1
     fi
     if [ "${reset:--}" = - ]; then reset=9999999999; else reset="$(date -d "$reset" +%s 2>/dev/null || echo 9999999999)"; fi
@@ -171,12 +171,14 @@ if [ "${#tokens[@]}" -gt 1 ]; then
                 usable+=("$reset $week $token")
             fi
         else
+            log "token $(fingerprint "$token"): used after the readable ones; create it with the user:profile scope to read its usage (see the README, Creating tokens whose usage can be read)"
+            usable+=("9999999999 999 $token")
             unreadable=$((unreadable + 1))
         fi
     done
     if [ "${#usable[@]}" -eq 0 ]; then
         touch /tmp/agent/run-started
-        log "run skipped: no token is usable with AGENT_TOKEN_MODE=$mode (${unreadable} unreadable, ${#tokens[@]} in all)"
+        log "run skipped: every token is at its 5 hour or weekly limit (AGENT_TOKEN_MODE=$mode, ${#tokens[@]} in all)"
         exit 0
     fi
     case "$mode" in
@@ -186,7 +188,7 @@ if [ "${#tokens[@]}" -gt 1 ]; then
     for entry in "${usable[@]}"; do
         ordered+=("${entry##* }")
     done
-    log "AGENT_TOKEN_MODE=$mode: token $(fingerprint "${ordered[0]}") first, ${#ordered[@]} usable of ${#tokens[@]}"
+    log "AGENT_TOKEN_MODE=$mode: token $(fingerprint "${ordered[0]}") first, ${#ordered[@]} usable of ${#tokens[@]}, ${unreadable} of them unreadable"
 elif [ "${#tokens[@]}" -eq 1 ]; then
     ordered=("${tokens[0]}")
 else

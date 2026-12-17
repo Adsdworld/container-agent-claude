@@ -197,20 +197,23 @@ never picked.
 and never the token itself, then the one used first. If Claude still answers
 with a usage limit, the run starts over from its prompt with the next usable
 token; the work already done stays on disk. If every token is exhausted, the
-run ends with the last error. A token whose usage cannot be read is logged with
-the reason and ignored; when no token is usable, the run is skipped. With a
+run ends with the last error. A token whose usage cannot be read is still used,
+after the tokens that can be read, and `agent.log` says how to read it; the run is
+skipped only when every token is at a limit. With a
 single token the mode does nothing.
 
 The usage comes from `https://api.anthropic.com/api/oauth/usage`, an endpoint
 that Anthropic does not document: it can change or refuse a token without
-notice, which is why a token that cannot be read is ignored rather than
-guessed.
+notice, which is why a token that cannot be read is still used rather than
+refused.
 
 #### Creating tokens whose usage can be read
 
 A token created by `claude setup-token` has the scope `user:inference` only. The
 usage endpoint needs `user:profile` too and answers `403 permission_error`, so
-with such tokens `AGENT_TOKEN_MODE` ignores every token and the run is skipped.
+with such tokens the usage cannot be read: they are still used, in the order of
+the list and after the tokens that can be read, so `smart` and `least-used` have
+nothing to choose from.
 Ask for both scopes when you create them:
 
 1. Run `claude setup-token`; it prints an authorization URL.
