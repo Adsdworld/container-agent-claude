@@ -14,8 +14,7 @@ rules, the agent does the work, you read what it did and leave it a message when
 you want something.
 
 A self-hosted, scheduled, non-root Claude Code agent: one image, one volume, no
-server to build. It runs from a Docker command, a Compose file, TrueNAS or a
-Helm chart.
+server to build. It runs from a Docker command, TrueNAS or a Helm chart.
 
 ## What you get
 
