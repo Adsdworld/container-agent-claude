@@ -7,11 +7,14 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18324/badge)](https://www.bestpractices.dev/projects/18324)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Adsdworld/container-agent-claude/badge)](https://scorecard.dev/viewer/?uri=github.com/Adsdworld/container-agent-claude)
 
-**A Claude Code agent that works on its own, in a container, under rules you write.**
+**Run Claude Code as an autonomous agent in a Docker container (or on Kubernetes with the Helm chart), under rules you write.**
 
 *Human over the loop*: you are not in the loop, you stay above it. You write the
 rules, the agent does the work, you read what it did and leave it a message when
 you want something.
+
+A self-hosted, scheduled, non-root Claude Code agent: one image, one volume, no
+server to build. It runs from a Docker command, TrueNAS or a Helm chart.
 
 ## What you get
 
