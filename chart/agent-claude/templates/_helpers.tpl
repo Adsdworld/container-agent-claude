@@ -5,7 +5,7 @@
 {{- define "agent-claude.labels" -}}
 app.kubernetes.io/name: agent-claude
 app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
-agents.adsdworld/agent: {{ .Values.agent | quote }}
+agents.adsdworld/agent: {{ .Values.agent | trunc 63 | trimSuffix "-" | quote }}
 agents.adsdworld/instance: {{ .Values.instance | quote }}
 {{- end -}}
 
