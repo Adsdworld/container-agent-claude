@@ -1,0 +1,13 @@
+skipStartRun: true
+interval: 0
+a2a:
+  enabled: true
+  oidc:
+    issuer: https://auth.example.com/application/o/a2a/
+    audience: client-id
+    scope: a2a
+config:
+  files:
+    bible.md: |
+      # Rules
+      Be careful.

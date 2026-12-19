@@ -167,6 +167,75 @@ spec:
               mountPath: /agent/data
             - name: tmp
               mountPath: /tmp
+        {{- if .Values.a2a.enabled }}
+        - name: a2a
+          image: {{ .Values.a2a.image }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- include "agent-claude.agentSecurityContext" . | nindent 12 }}
+          ports:
+            - name: a2a
+              containerPort: {{ .Values.a2a.port }}
+          env:
+            - name: A2A_PORT
+              value: {{ .Values.a2a.port | quote }}
+            - name: A2A_NAME
+              value: {{ default .Values.agent .Values.a2a.name | quote }}
+            - name: A2A_PUBLIC_URL
+              value: {{ default (printf "http://%s:%v" (include "agent-claude.a2aName" .) .Values.a2a.port) .Values.a2a.publicUrl | quote }}
+            {{- with .Values.a2a.description }}
+            - name: A2A_DESCRIPTION
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.issuer }}
+            - name: A2A_OIDC_ISSUER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.audience }}
+            - name: A2A_OIDC_AUDIENCE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.scope }}
+            - name: A2A_OIDC_SCOPE
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.requireGroup }}
+            - name: A2A_OIDC_REQUIRE_GROUP
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.allowedSubjects }}
+            - name: A2A_OIDC_ALLOWED_SUBJECTS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.a2a.oidc.jwksUrl }}
+            - name: A2A_OIDC_JWKS_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.a2a.token }}
+            - name: A2A_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "agent-claude.secretName" . }}
+                  key: a2a-token
+            {{- end }}
+            {{- range $key, $value := .Values.a2a.env }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: a2a
+          {{- with .Values.a2a.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /agent/data
+            - name: tmp
+              mountPath: /tmp
+        {{- end }}
         {{- if .Values.backup.enabled }}
         - name: backup
           image: {{ .Values.backup.image }}

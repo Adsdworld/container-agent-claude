@@ -53,6 +53,28 @@ resources: {}
 
 replicas: 1
 
+# The A2A bridge (container-agent-to-agent) runs next to the agent, on the same data volume:
+# every A2A message becomes a file in the inbox, which wakes the agent.
+a2a:
+  enabled: false
+  image: ghcr.io/adsdworld/container-agent-to-agent:latest
+  port: 8080
+  name: ""
+  description: ""
+  # URL clients use to reach the bridge; empty means the Service of the release.
+  publicUrl: ""
+  # Static bearer token, kept in the Secret. Leave empty when OIDC is used.
+  token: ""
+  oidc:
+    issuer: ""
+    audience: ""
+    scope: ""
+    requireGroup: ""
+    allowedSubjects: ""
+    jwksUrl: ""
+  env: {}
+  resources: {}
+
 firewall:
   enabled: false
   image: ghcr.io/adsdworld/container-firewall:latest

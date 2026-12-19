@@ -5,7 +5,7 @@
 {{- define "agent-claude.labels" -}}
 app.kubernetes.io/name: agent-claude
 app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
-agents.adsdworld/agent: {{ .Values.agent | quote }}
+agents.adsdworld/agent: {{ .Values.agent | trunc 63 | trimSuffix "-" | quote }}
 agents.adsdworld/instance: {{ .Values.instance | quote }}
 {{- end -}}
 
@@ -36,6 +36,10 @@ app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
 
 {{- define "agent-claude.browserName" -}}
 {{- printf "%s-browser" (include "agent-claude.name" .) -}}
+{{- end -}}
+
+{{- define "agent-claude.a2aName" -}}
+{{- printf "%s-a2a" (include "agent-claude.name" .) -}}
 {{- end -}}
 
 {{/* Security context of the containers that run the agent image: no root, no capability. */}}
