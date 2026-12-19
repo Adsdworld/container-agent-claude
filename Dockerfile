@@ -8,7 +8,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        ca-certificates curl wget jq git unzip sqlite3 \
+        ca-certificates curl wget jq git glab unzip sqlite3 \
         tini tzdata procps util-linux less nano \
         python3 python3-pip python3-venv python3-requests python3-yaml \
  && rm -rf /var/lib/apt/lists/*
