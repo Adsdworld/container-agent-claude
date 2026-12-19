@@ -31,6 +31,7 @@ changes with the content (a hash suffix) to get the same effect.
 | `a2a.image`, `a2a.port`, `a2a.name`, `a2a.description`, `a2a.publicUrl` | `ghcr.io/adsdworld/container-agent-to-agent:latest`, `8080`, the agent name, empty, the Service | `A2A_PORT`, `A2A_NAME`, `A2A_DESCRIPTION`, `A2A_PUBLIC_URL` |
 | `a2a.oidc.issuer`, `audience`, `scope`, `requireGroup`, `allowedSubjects`, `jwksUrl` | empty | `A2A_OIDC_*`: validate the JWTs of an OpenID Connect provider such as Authentik. Set `audience`: without it any token of the issuer is accepted |
 | `a2a.token` | empty | Static bearer token (`A2A_TOKEN`), kept in the Secret, next to or instead of OIDC |
+| `a2a.ingress.host`, `className`, `annotations` | empty | With a host, adds an Ingress to the Service, so that a client outside the cluster (a CI job) can post a message. The bearer token still protects every call |
 | `a2a.env`, `a2a.resources` | `{}` | Other variables and resources of the sidecar |
 | `claude.tokens` | `[]` | Claude subscription tokens, as many as the instance has |
 | `claude.apiKey` | | An API key instead of tokens |

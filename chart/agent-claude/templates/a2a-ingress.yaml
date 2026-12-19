@@ -1,0 +1,27 @@
+{{- if and .Values.enabled .Values.a2a.enabled .Values.a2a.ingress.host -}}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "agent-claude.a2aName" . }}
+  labels:
+    {{- include "agent-claude.labels" . | nindent 4 }}
+  {{- with .Values.a2a.ingress.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.a2a.ingress.className }}
+  ingressClassName: {{ . | quote }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.a2a.ingress.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "agent-claude.a2aName" . }}
+                port:
+                  name: a2a
+{{- end }}

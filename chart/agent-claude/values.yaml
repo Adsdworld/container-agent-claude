@@ -72,6 +72,11 @@ a2a:
     requireGroup: ""
     allowedSubjects: ""
     jwksUrl: ""
+  # Exposes the bridge with an Ingress on this host (the token still protects every call).
+  ingress:
+    host: ""
+    className: ""
+    annotations: {}
   env: {}
   resources: {}
 

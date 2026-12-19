@@ -1,0 +1,10 @@
+agent: alice
+config:
+  existingConfigMap: alice-config
+a2a:
+  enabled: true
+  token: change-me
+  publicUrl: https://alice.example.org
+  ingress:
+    host: alice.example.org
+    className: traefik
