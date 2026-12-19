@@ -123,6 +123,7 @@ All the details are in the [reference](docs/reference.md):
 - [the schedule](docs/reference.md#schedule), [messages](docs/reference.md#talking-to-the-agent) and [questions from scripts](docs/reference.md#scripts-asking-the-agent)
 - [every variable](docs/reference.md#configuration), [several tokens](docs/reference.md#several-claude-tokens) and [MCP servers](docs/reference.md#mcp-servers)
 - [history](docs/reference.md#history) and [security](docs/reference.md#security)
+- [a fleet of agents on Kubernetes](docs/fleet.md): the `agents`, `agents-data` and `agents-fleet` repositories, with Flux
 
 Ideas and open questions are in the [issues](https://github.com/Adsdworld/container-agent-claude/issues).
 
