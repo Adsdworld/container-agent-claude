@@ -27,6 +27,11 @@ changes with the content (a hash suffix) to get the same effect.
 | `skipStartRun` | `false` | `AGENT_SKIP_START_RUN`: `true` sends `1`, no run when the pod starts |
 | `timezone`, `model`, `effort`, `interval` | `UTC`, `sonnet`, `medium`, `86400` | `TZ`, `AGENT_MODEL`, `AGENT_EFFORT`, `AGENT_INTERVAL` (`interval: 0` turns the scheduled runs off) |
 | `env` | `{}` | Other plain variables |
+| `a2a.enabled` | `false` | Adds the [container-agent-to-agent](https://github.com/Adsdworld/container-agent-to-agent) sidecar on the data volume, and a Service `<agent>-<instance>-a2a`: every A2A message becomes a file in the inbox |
+| `a2a.image`, `a2a.port`, `a2a.name`, `a2a.description`, `a2a.publicUrl` | `ghcr.io/adsdworld/container-agent-to-agent:latest`, `8080`, the agent name, empty, the Service | `A2A_PORT`, `A2A_NAME`, `A2A_DESCRIPTION`, `A2A_PUBLIC_URL` |
+| `a2a.oidc.issuer`, `audience`, `scope`, `requireGroup`, `allowedSubjects`, `jwksUrl` | empty | `A2A_OIDC_*`: validate the JWTs of an OpenID Connect provider such as Authentik. Set `audience`: without it any token of the issuer is accepted |
+| `a2a.token` | empty | Static bearer token (`A2A_TOKEN`), kept in the Secret, next to or instead of OIDC |
+| `a2a.env`, `a2a.resources` | `{}` | Other variables and resources of the sidecar |
 | `claude.tokens` | `[]` | Claude subscription tokens, as many as the instance has |
 | `claude.apiKey` | | An API key instead of tokens |
 | `claude.tokenMode` | `smart` | `AGENT_TOKEN_MODE`: `smart`, `sequential` or `least-used`, how a run picks one of several tokens from their usage |

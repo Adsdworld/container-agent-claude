@@ -38,6 +38,10 @@ app.kubernetes.io/instance: {{ include "agent-claude.name" . }}
 {{- printf "%s-browser" (include "agent-claude.name" .) -}}
 {{- end -}}
 
+{{- define "agent-claude.a2aName" -}}
+{{- printf "%s-a2a" (include "agent-claude.name" .) -}}
+{{- end -}}
+
 {{/* Security context of the containers that run the agent image: no root, no capability. */}}
 {{- define "agent-claude.agentSecurityContext" -}}
 runAsNonRoot: true
